@@ -1,12 +1,5 @@
 import db from "../database/database.js";
-
-const WEEKDAY_NAMES = {
-  1: "Segunda-feira",
-  2: "Terça-feira",
-  3: "Quarta-feira",
-  4: "Quinta-feira",
-  5: "Sexta-feira"
-};
+import { WEEKDAY_NAMES, filterByText, isSameRoom, normalizeText } from "./scheduleQuery.js";
 
 // Chaves já normalizadas (sem acento, minúsculas, sem espaços ou símbolos)
 const WEEKDAY_ALIASES = {
@@ -41,21 +34,6 @@ const SELECT_SCHEDULES = `
 
 const ORDER_SCHEDULES = "ORDER BY h.dia_semana, h.inicio, t.id, h.grupo";
 
-function normalizeText(value) {
-  return String(value ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
-}
-
-// "Lab.05", "lab 5" e "laboratório 5" viram a mesma chave: "lab5"
-function normalizeRoomName(value) {
-  return normalizeText(value)
-    .replace("laboratorio", "lab")
-    .replace(/(^|\D)0+(?=\d)/g, "$1");
-}
-
 export function parseWeekday(text) {
   const weekday = WEEKDAY_ALIASES[normalizeText(text)];
 
@@ -75,37 +53,6 @@ function readSchedules(weekday) {
   const rows = db.prepare(`${SELECT_SCHEDULES} ${whereClause} ${ORDER_SCHEDULES}`).all(...parameters);
 
   return rows.map((row) => ({ ...row, dia: WEEKDAY_NAMES[row.diaSemana] ?? null }));
-}
-
-// Se existir correspondência exata, usa só ela; senão, aceita "contém"
-function filterByText({ schedules, readValues, query }) {
-  const normalizedQuery = normalizeText(query);
-
-  if (!normalizedQuery) return schedules;
-
-  const matches = (schedule, compare) =>
-    readValues(schedule).some((value) => compare(normalizeText(value)));
-
-  const exactMatches = schedules.filter((schedule) =>
-    matches(schedule, (value) => value === normalizedQuery)
-  );
-
-  if (exactMatches.length > 0) return exactMatches;
-
-  return schedules.filter((schedule) =>
-    matches(schedule, (value) => value.includes(normalizedQuery))
-  );
-}
-
-// Só número ("5") casa com "lab5", mas nunca com "lab15"
-function isSameRoom({ roomName, query }) {
-  const roomKey = normalizeRoomName(roomName);
-  const queryKey = normalizeRoomName(query);
-
-  if (!queryKey) return true;
-  if (roomKey === queryKey) return true;
-
-  return /^\d+$/.test(queryKey) && new RegExp(`\\D${queryKey}$`).test(roomKey);
 }
 
 export function findSchedules({ turma, dia, sala, professor, disciplina } = {}) {

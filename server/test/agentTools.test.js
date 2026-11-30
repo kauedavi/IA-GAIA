@@ -138,3 +138,63 @@ test("reports when a requested room is not found", () => {
     mensagem: "Sala não encontrada na planilha atual.",
   });
 });
+
+
+function buildSchedule(overrides) {
+  return {
+    turma: "T-1",
+    dia: "Segunda",
+    inicio: "08:00",
+    fim: "09:00",
+    disciplina: "ARI",
+    professor: "Elias",
+    sala: "Lab.05",
+    ...overrides,
+  };
+}
+
+test("returns the weekday name instead of the spreadsheet number", () => {
+  writeSchedules([
+    buildSchedule({ dia: "Segunda" }),
+    buildSchedule({ dia: "terça", sala: "Lab.06" }),
+  ]);
+
+  const days = consultarHorarios({ turma: "T-1" }).horarios.map(({ dia }) => dia);
+
+  assert.deepEqual(days, ["Segunda-feira", "Terça-feira"]);
+});
+
+test("finds a room by number or name without confusing similar rooms", () => {
+  writeSchedules(["Lab.01", "Lab.05", "Lab.10", "Lab.15"].map((sala) => buildSchedule({ sala })));
+
+  const roomsFor = (query) => consultarHorarios({ sala: query }).horarios.map(({ sala }) => sala);
+
+  assert.deepEqual(roomsFor("lab 5"), ["Lab.05"]);
+  assert.deepEqual(roomsFor("5"), ["Lab.05"]);
+  assert.deepEqual(roomsFor("laboratório 1"), ["Lab.01"]);
+  assert.deepEqual(roomsFor("Lab.10"), ["Lab.10"]);
+});
+
+test("filters by teacher ignoring accents and preferring the exact name", () => {
+  writeSchedules([
+    buildSchedule({ professor: "Elias" }),
+    buildSchedule({ professor: "M. Elias" }),
+    buildSchedule({ professor: "Cláudio" }),
+  ]);
+
+  const teachersFor = (query) => consultarHorarios({ professor: query }).horarios.map(({ professor }) => professor);
+
+  assert.deepEqual(teachersFor("Elias"), ["Elias"]);
+  assert.deepEqual(teachersFor("claudio"), ["Cláudio"]);
+});
+
+test("filters by subject and combines filters", () => {
+  writeSchedules([
+    buildSchedule({ disciplina: "ARI", professor: "Elias" }),
+    buildSchedule({ disciplina: "DPC", professor: "Elias" }),
+    buildSchedule({ disciplina: "ARI", professor: "Cláudio" }),
+  ]);
+
+  assert.equal(consultarHorarios({ disciplina: "ari" }).encontrados, 2);
+  assert.equal(consultarHorarios({ disciplina: "ari", professor: "elias" }).encontrados, 1);
+});

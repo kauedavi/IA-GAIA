@@ -1,21 +1,7 @@
-import multer from "multer";
-import os from "node:os";
-import path from "node:path";
 import {
   getSpreadsheetData,
-  reloadSpreadsheet,
-  saveSpreadsheetFromUpload,
   subscribeSpreadsheet,
 } from "../services/spreadsheetService.js";
-
-export const spreadsheetUpload = multer({
-  dest: os.tmpdir(),
-  limits: { fileSize: 20 * 1024 * 1024 },
-  fileFilter: (_req, file, callback) => {
-    const extension = path.extname(file.originalname).toLowerCase();
-    callback(null, [".xlsx", ".xls", ".csv"].includes(extension));
-  },
-});
 
 export function spreadsheetStatus(_req, res) {
   const data = getSpreadsheetData();
@@ -35,33 +21,6 @@ export function spreadsheetStatus(_req, res) {
 
 export function spreadsheetList(_req, res) {
   res.json({ success: true, data: getSpreadsheetData() });
-}
-
-export function spreadsheetReload(_req, res, next) {
-  try {
-    const data = reloadSpreadsheet();
-    res.json({ success: true, data: { counts: { horarios: data.horarios.length, salas: data.salas.length, cursos: data.cursos.length }, source: data.source } });
-  } catch (error) {
-    next(error);
-  }
-}
-
-export function spreadsheetUploadController(req, res, next) {
-  if (!req.file) {
-    return res.status(400).json({ success: false, error: "Envie uma planilha .xlsx, .xls ou .csv." });
-  }
-  try {
-    const data = saveSpreadsheetFromUpload(req.file.path, req.file.originalname);
-    return res.json({
-      success: true,
-      data: {
-        source: data.source,
-        counts: { horarios: data.horarios.length, salas: data.salas.length, cursos: data.cursos.length },
-      },
-    });
-  } catch (error) {
-    return next(error);
-  }
 }
 
 export function spreadsheetEvents(req, res) {

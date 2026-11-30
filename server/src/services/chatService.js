@@ -1,5 +1,5 @@
 import { gemini, geminiFallbackModel, geminiModel } from "../config/gemini.js";
-import { systemInstruction } from "../agent/systemInstruction.js";
+import { buildSystemInstruction } from "../agent/systemInstruction.js";
 import { toolDeclarations, toolHandlers } from "../agent/tools/index.js";
 import { performance } from "node:perf_hooks";
 import { respondToLocalRoomIntent } from "./localRoomIntent.js";
@@ -96,7 +96,8 @@ async function generateWithFallback(contents, metrics, deadline, streamOptions) 
           model,
           contents,
           config: {
-            systemInstruction,
+            // Recalculado a cada chamada: o agente precisa saber que dia é hoje.
+            systemInstruction: buildSystemInstruction(),
             tools: toolDeclarations,
             temperature: 0.2,
             httpOptions: {

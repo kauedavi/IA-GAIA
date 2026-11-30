@@ -1,9 +1,13 @@
 import { GAIA_API_URL, GAIA_SUPABASE } from "./config.js";
 import { requestChat } from "./features/chatStream.js";
+import { mesmoLab, numeroDeLab } from "./core/salaMatch.js";
 
 window.GAIA_API_URL = window.GAIA_API_URL || GAIA_API_URL;
 window.GAIA_CHAT_TRANSPORT = { request: requestChat };
 window.GAIA_SUPABASE = window.GAIA_SUPABASE || GAIA_SUPABASE;
+// Os arquivos abaixo são scripts clássicos (sem import), então recebem as
+// funções puras por aqui, como já acontece com o transporte do chat.
+window.GAIA_SALA_MATCH = { mesmoLab, numeroDeLab };
 
 const modules = [
   "./platform/platform.js",

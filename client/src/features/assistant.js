@@ -495,8 +495,19 @@ function marcarIa(on) {
   var ponto = $("pontoIa"),
     tx = $("txIa");
   if (!ponto || !tx) return;
-  ponto.className = on === true ? "ponto ok" : "ponto";
-  tx.textContent = on === true ? "online" : on === false ? "offline" : "verificando…";
+  // "falha" = servidor respondendo, mas a IA deu erro (ex.: chave inválida).
+  // Antes isso aparecia como "offline", igual a servidor fora do ar, o que
+  // mandava investigar a rede em vez do serviço de IA.
+  ponto.className =
+    on === true ? "ponto ok" : on === "falha" ? "ponto ac" : "ponto";
+  tx.textContent =
+    on === true
+      ? "online"
+      : on === "falha"
+        ? "IA indisponível"
+        : on === false
+          ? "offline"
+          : "verificando…";
   if (on === null) verificarIa();
 }
 function verificarIa() {
@@ -927,12 +938,13 @@ window.gaiaResposta = function (id, js) {
     r = { ok: false, erro: "resposta inválida" };
   }
   if (!r.ok) {
-    marcarIa(false);
     HIST.pop();
     var l = local(p.txt);
-    var motivo = /failed to fetch|networkerror|load failed/i.test(r.erro || "")
-      ? "sem conexão com o servidor"
-      : r.erro || "erro";
+    var semRede = /failed to fetch|networkerror|load failed/i.test(r.erro || "");
+    // Só falha de rede significa offline. Um erro vindo do servidor quer dizer
+    // que ele está no ar e quem quebrou foi a IA.
+    marcarIa(semRede ? false : "falha");
+    var motivo = semRede ? "sem conexão com o servidor" : r.erro || "erro";
     responder(l, "IA indisponível (" + motivo + ") · respondi no modo offline");
     return;
   }
@@ -957,6 +969,12 @@ window.gaiaResposta = function (id, js) {
 };
 
 // ── modo offline: entende as perguntas mais comuns sobre salas e horários ──
+// Lido na hora da chamada para não depender da ordem de carga dos scripts.
+function numeroDeLabDaSala(s) {
+  var api = window.GAIA_SALA_MATCH;
+  if (!api || typeof api.numeroDeLab !== "function") return null;
+  return api.numeroDeLab(s.nome + " " + (s.apelidos || ""));
+}
 function acharSala(q) {
   var nq = " " + norm(q) + " ",
     melhor = null,
@@ -988,10 +1006,16 @@ function acharSala(q) {
           ].indexOf(w) < 0
         );
       });
-    if (cod && nq.indexOf(" " + cod + " ") >= 0) pts += 18;
-    if (labMatch && cod === "l" + labMatch[1]) pts += 18;
-    if (salaMatch && s.id === "sala_de_aula_" + salaMatch[1]) pts += 18;
-    if (nq.indexOf(" " + nome + " ") >= 0) pts += 12;
+    // O appData.js não traz codigo_porta, então a comparação precisa cair no
+    // número do próprio nome/apelido ("LAB 06" ⇄ "lab 6").
+    var numLab = numeroDeLabDaSala(s);
+    var forte = 0;
+    if (cod && nq.indexOf(" " + cod + " ") >= 0) forte += 18;
+    if (labMatch && (cod === "l" + labMatch[1] || numLab === labMatch[1]))
+      forte += 18;
+    if (salaMatch && s.id === "sala_de_aula_" + salaMatch[1]) forte += 18;
+    if (nq.indexOf(" " + nome + " ") >= 0) forte += 12;
+    pts += forte;
     ws.forEach(function (w) {
       if (
         nq.indexOf(" " + w + " ") >= 0 ||
@@ -1005,6 +1029,16 @@ function acharSala(q) {
       pts += 1;
     var dn = nome.match(/\b(\d)\b/);
     if (dn && nq.indexOf(" " + dn[1] + " ") >= 0) pts += 3;
+    // Quem pergunta por um número ("laboratório 6") não pode receber outro
+    // laboratório só porque a palavra "laboratório" se parece: antes isso
+    // respondia "Laboratórios de Máquinas" com toda a confiança.
+    if (
+      labMatch &&
+      !forte &&
+      numLab !== labMatch[1] &&
+      (s.tipo === "lab" || s.tipo === "laboratorio")
+    )
+      pts = 0;
     if (pts > mp) {
       mp = pts;
       melhor = s;

@@ -10,4 +10,4 @@ if (!apiKey) {
 export const gemini = new GoogleGenAI({ apiKey });
 export const geminiModel = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 export const geminiFallbackModel =
-  process.env.GEMINI_FALLBACK_MODEL || "gemini-3.7-flash";
+  process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite";

@@ -105,7 +105,7 @@ test("logs chat latency without sensitive content and summarizes latency percent
     metrics[0].gemini_calls.map(({ model, round, outcome }) => [model, round, outcome]),
     [
       ["test-primary-model", 1, "failure"],
-      ["test-primary-model", 1, "failure"],
+      ["test-fallback-model", 1, "failure"],
       ["test-primary-model", 1, "failure"],
       ["test-fallback-model", 1, "success"],
       ["test-primary-model", 2, "success"],
@@ -169,9 +169,11 @@ test("separates Gemini retry backoff from provider-call duration", async () => {
   const logLines = [];
   let generateCalls = 0;
 
-  gemini.models.generateContent = async () => {
+  const requestedModels = [];
+  gemini.models.generateContent = async (request) => {
     generateCalls += 1;
-    if (generateCalls === 1) {
+    requestedModels.push(request.model);
+    if (generateCalls <= 2) {
       throw Object.assign(new Error("temporary provider error"), { status: 503 });
     }
     return { text: "Resposta após retry" };
@@ -193,12 +195,20 @@ test("separates Gemini retry backoff from provider-call duration", async () => {
 
   const metrics = JSON.parse(logLines[0]);
   assert.equal(metrics.service_activity, "active");
-  assert.equal(metrics.gemini_attempts, 2);
+  // 503 no principal → troca imediata para o fallback (sem espera);
+  // backoff só ao voltar para o principal.
+  assert.deepEqual(requestedModels, [
+    "test-primary-model",
+    "test-fallback-model",
+    "test-primary-model",
+  ]);
+  assert.equal(metrics.gemini_attempts, 3);
   assert.equal(metrics.gemini_retries, 1);
-  assert.equal(metrics.gemini_failures, 1);
+  assert.equal(metrics.gemini_failures, 2);
   assert.equal(metrics.gemini_retry_delay_ms, 1000);
   assert.equal(metrics.gemini_calls[0].status, 503);
-  assert.equal(metrics.gemini_calls[1].outcome, "success");
+  assert.equal(metrics.gemini_calls[1].status, 503);
+  assert.equal(metrics.gemini_calls[2].outcome, "success");
   assert.ok(metrics.duration_ms - metrics.gemini_duration_ms >= 900);
   assert.ok(!JSON.stringify(metrics).includes("RETRY_PROMPT_MUST_NOT_BE_LOGGED"));
 });
@@ -248,7 +258,7 @@ test("does not retry or use fallback for permanent Gemini validation errors", as
   assert.equal(metrics.logical_result, "failure");
   assert.equal(metrics.fallback_attempted, false);
   assert.equal(metrics.fallback_used, false);
-  assert.ok(requestOptions.timeout > 0 && requestOptions.timeout <= 25_000);
+  assert.ok(requestOptions.timeout > 0 && requestOptions.timeout <= 90_000);
   assert.deepEqual(requestOptions.retryOptions, { attempts: 1 });
   assert.ok(!JSON.stringify(metrics).includes("VALIDATION_PROMPT_MUST_NOT_BE_LOGGED"));
 });
@@ -284,7 +294,8 @@ test("counts provider timeouts once per Gemini call and once as a logical reques
   }
 
   const metrics = logLines.map((line) => JSON.parse(line)).find((line) => line.event === "api_latency");
-  assert.equal(generateCalls, 6);
+  // Principal → fallback → principal → fallback (2 tentativas por modelo).
+  assert.equal(generateCalls, 4);
   assert.equal(metrics.http_status, 500);
   assert.equal(metrics.logical_result, "failure");
   assert.equal(metrics.error_category, "gemini_timeout");

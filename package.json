@@ -20,8 +20,8 @@
   "license": "ISC",
   "type": "module",
   "engines": {
-  "node": "24.x"
-},
+    "node": "24.x"
+  },
   "bugs": {
     "url": "https://github.com/kauedavi/IA-GAIA/issues"
   },
@@ -34,6 +34,8 @@
     "cors": "^2.8.5",
     "dotenv": "^18.0.9",
     "express": "^4.21.2",
+    "express-rate-limit": "^8.7.5",
+    "helmet": "^8.3.0",
     "multer": "^2.5.0",
     "xlsx": "^0.18.5"
   },

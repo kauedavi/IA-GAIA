@@ -91,6 +91,9 @@ Variáveis suportadas:
 | `CLIENT_ORIGIN` | Não | - | Origens adicionais permitidas pelo CORS, separadas por vírgula |
 | `GAIA_SPREADSHEET_PATH` | Não | `server/src/data/gaia.xlsx` | Caminho da planilha de horários, salas e cursos |
 | `GAIA_ADMIN_TOKEN` | Não | - | Senha para enviar ou recarregar a planilha pela API. Sem ela, essas duas rotas ficam desativadas |
+| `GAIA_CHAT_LIMIT_USER` | Não | `10` | Mensagens por minuto ao chat para cada conta logada |
+| `GAIA_CHAT_LIMIT_VISITOR` | Não | `60` | Mensagens por minuto ao chat para visitantes, por IP (alunos na mesma rede dividem o IP) |
+| `GAIA_TRUST_PROXY_HOPS` | Não | `1` | Quantos proxies ficam na frente da API (o Railway usa 1). Use `0` se o servidor ficar exposto direto |
 | `GAIA_DATABASE_PATH` | Não | `server/src/database/gaia.db` | Caminho do banco SQLite de horários |
 | `SUPABASE_URL` | Não | - | URL do projeto Supabase. Sem ela, o login na nuvem fica desligado |
 | `SUPABASE_ANON_KEY` | Não | - | Chave pública do Supabase (publishable ou anon legada), usada para validar o token do usuário |
@@ -409,6 +412,10 @@ As consultas determinísticas de horários usam um cache em memória limitado a 
 - Não elimina a chamada inicial ao Gemini em todos os fluxos.
 
 Os logs registram hits, misses e duração do cache sem armazenar filtros ou resultados.
+
+### Limite de mensagens
+
+`/api/chat` e `/api/chat/stream` dividem o mesmo limite por minuto: por conta quando há login (`GAIA_CHAT_LIMIT_USER`) e por IP para visitantes (`GAIA_CHAT_LIMIT_VISITOR`). Acima dele, a API responde `429` com a mensagem "Muitas mensagens em pouco tempo" e os cabeçalhos `RateLimit` e `RateLimit-Policy`. O limite fica em memória: reinicia quando o servidor reinicia e vale para uma instância só.
 
 ### Deadline e fallback
 

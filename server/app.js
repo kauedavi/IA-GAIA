@@ -1,12 +1,22 @@
 import "./src/config/env.js";
 import express from "express";
 import cors from "cors";
+import helmet from "helmet";
 import { authRoutes } from "./src/routes/authRoutes.js";
 import { chatRoutes } from "./src/routes/chatRoutes.js";
 import { spreadsheetRoutes } from "./src/routes/spreadsheetRoutes.js";
 import { latencyMetrics } from "./src/middleware/latencyMetrics.js";
 
 const app = express();
+
+// No Railway a API fica atrás de 1 proxy: sem isto, todos os visitantes
+// chegariam com o IP do proxy e dividiriam o mesmo limite do chat.
+const trustProxyHops = Number.parseInt(process.env.GAIA_TRUST_PROXY_HOPS ?? "1", 10);
+app.set("trust proxy", Number.isInteger(trustProxyHops) && trustProxyHops >= 0 ? trustProxyHops : 1);
+
+// Cabeçalhos de segurança padrão. A API é chamada de outra origem (app Android
+// e site), então a política de recursos precisa permitir "cross-origin".
+app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 
 const configuredOrigins = (process.env.CLIENT_ORIGIN || "")
   .split(",")

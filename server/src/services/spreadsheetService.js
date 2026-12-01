@@ -281,14 +281,64 @@ export function findSala(destino) {
   ) || null;
 }
 
-export function saveSpreadsheetFromUpload(uploadPath, originalName) {
-  fs.mkdirSync(path.dirname(spreadsheetPath), { recursive: true });
-  const extension = path.extname(originalName || "").toLowerCase();
-  if (![".xlsx", ".xls", ".csv"].includes(extension)) {
-    throw Object.assign(new Error("Formato não suportado. Use .xlsx, .xls ou .csv."), { status: 400 });
+const SUPPORTED_EXTENSIONS = [".xlsx", ".xls", ".csv"];
+// Aba da planilha original em grade (importada para o gaia.db antes de virar gaia.xlsx)
+const GRID_SHEET_KEY = normalizeKey("HorárioTARDE");
+
+function createUploadError(message) {
+  return Object.assign(new Error(message), { status: 400 });
+}
+
+function readWorkbook(filePath) {
+  try {
+    return XLSX.readFile(filePath);
+  } catch {
+    throw createUploadError("Não foi possível ler o arquivo enviado. Confira se é uma planilha válida.");
   }
-  fs.copyFileSync(uploadPath, spreadsheetPath);
-  fs.rmSync(uploadPath, { force: true });
+}
+
+function isGridWorkbook(workbook) {
+  return workbook.SheetNames.some((name) => normalizeKey(name) === GRID_SHEET_KEY);
+}
+
+// Copia para um arquivo temporário e só depois troca, para nunca deixar a planilha pela metade
+function replaceSpreadsheetFile(uploadPath) {
+  const temporaryPath = `${spreadsheetPath}.upload-tmp`;
+
+  fs.mkdirSync(path.dirname(spreadsheetPath), { recursive: true });
+  fs.copyFileSync(uploadPath, temporaryPath);
+  fs.renameSync(temporaryPath, spreadsheetPath);
+}
+
+// Confere o arquivo enviado ANTES de substituir a planilha atual.
+// - Formato do app (aba horarios): substitui o gaia.xlsx.
+// - Planilha em grade (aba HorárioTARDE): importGrid grava no gaia.db e gera o gaia.xlsx.
+// - Qualquer outra coisa: recusa, sem alterar nada.
+export function saveSpreadsheetFromUpload(uploadPath, originalName, { importGrid } = {}) {
+  try {
+    const extension = path.extname(originalName || "").toLowerCase();
+
+    if (!SUPPORTED_EXTENSIONS.includes(extension)) {
+      throw createUploadError("Formato não suportado. Use .xlsx, .xls ou .csv.");
+    }
+
+    const workbook = readWorkbook(uploadPath);
+
+    if (parseHorarios(workbook).length > 0) {
+      replaceSpreadsheetFile(uploadPath);
+    } else if (isGridWorkbook(workbook) && importGrid) {
+      fs.mkdirSync(path.dirname(spreadsheetPath), { recursive: true });
+      importGrid({ workbook, targetPath: spreadsheetPath });
+    } else if (isGridWorkbook(workbook)) {
+      throw createUploadError("A importação da planilha em grade não está disponível. Nada foi alterado.");
+    } else {
+      throw createUploadError("A planilha não tem a aba horarios com aulas. Nada foi alterado.");
+    }
+  } finally {
+    // O arquivo temporário do multer é apagado mesmo quando o envio é recusado
+    fs.rmSync(uploadPath, { force: true });
+  }
+
   return reloadSpreadsheet(spreadsheetPath);
 }
 

@@ -1,10 +1,12 @@
-import db from "../src/database/database.js";
+// Importa a planilha em grade (abas HorárioTARDE e Listas) para o banco gaia.db.
+// Uso na linha de comando: npm run db:import --prefix server
+// As funções exportadas também são usadas pelo envio de planilha do admin.
 import XLSX from "xlsx";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
-const SPREADSHEET_PATH = path.join(currentDirectory, "Horários Tarde.xlsx");
+const currentFile = fileURLToPath(import.meta.url);
+const DEFAULT_SPREADSHEET_PATH = path.join(path.dirname(currentFile), "Horários Tarde.xlsx");
 const SCHEDULE_SHEET_NAME = "HorárioTARDE";
 const LISTS_SHEET_NAME = "Listas";
 const LESSON_LABEL_PATTERN = /^Aula[1-5]$/i;
@@ -25,6 +27,11 @@ const WEEKDAY_COLUMNS = [
 // Ordem importa: tabelas "filhas" (horarios) primeiro ao apagar
 const IMPORTED_TABLES = ["horarios", "turmas", "disciplinas", "professores", "ambientes"];
 
+// Erro causado pelo conteúdo da planilha: no envio pelo app vira resposta 400
+function invalidSpreadsheet(message) {
+  return Object.assign(new Error(message), { status: 400 });
+}
+
 function readText(value) {
   return String(value ?? "").trim();
 }
@@ -33,7 +40,7 @@ function readSheetRows({ workbook, sheetName }) {
   const sheet = workbook.Sheets[sheetName];
 
   if (!sheet) {
-    throw new Error(`A aba ${sheetName} não foi encontrada.`);
+    throw invalidSpreadsheet(`A aba ${sheetName} não foi encontrada.`);
   }
 
   return XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", blankrows: true });
@@ -44,7 +51,7 @@ function readListColumn({ rows, headerName }) {
   const columnIndex = (rows[0] ?? []).findIndex((header) => readText(header) === headerName);
 
   if (columnIndex === -1) {
-    throw new Error(`A coluna ${headerName} não foi encontrada na aba ${LISTS_SHEET_NAME}.`);
+    throw invalidSpreadsheet(`A coluna ${headerName} não foi encontrada na aba ${LISTS_SHEET_NAME}.`);
   }
 
   const values = rows.slice(1).map((row) => readText(row[columnIndex])).filter(Boolean);
@@ -106,7 +113,7 @@ function extractLessonsFromRow({ rows, rowIndex, className }) {
   const timeRange = parseTimeRange(rawTime);
 
   if (!timeRange) {
-    throw new Error(`Horário inválido (${rawTime}) na turma ${className}, linha ${rowIndex + 1}.`);
+    throw invalidSpreadsheet(`Horário inválido (${rawTime}) na turma ${className}, linha ${rowIndex + 1}.`);
   }
 
   const lessons = [];
@@ -153,25 +160,37 @@ function extractClassCode(className) {
   const classCode = className.match(CLASS_CODE_PATTERN)?.[1];
 
   if (!classCode) {
-    throw new Error(`Código da turma não encontrado: ${className}`);
+    throw invalidSpreadsheet(`Código da turma não encontrado: ${className}`);
   }
 
   return classCode;
 }
 
-function clearImportedTables() {
+// Lê aulas e listas da planilha em grade, sem tocar no banco
+export function extractScheduleData(workbook) {
+  const lessons = extractLessons(readSheetRows({ workbook, sheetName: SCHEDULE_SHEET_NAME }));
+  const catalog = extractCatalog(readSheetRows({ workbook, sheetName: LISTS_SHEET_NAME }));
+
+  if (lessons.length === 0) {
+    throw invalidSpreadsheet("Nenhuma aula encontrada na planilha. Nada foi alterado.");
+  }
+
+  return { lessons, catalog };
+}
+
+function clearImportedTables(database) {
   for (const tableName of IMPORTED_TABLES) {
-    db.prepare(`DELETE FROM ${tableName}`).run();
+    database.prepare(`DELETE FROM ${tableName}`).run();
   }
 
   const placeholders = IMPORTED_TABLES.map(() => "?").join(", ");
-  db.prepare(`DELETE FROM sqlite_sequence WHERE name IN (${placeholders})`).run(...IMPORTED_TABLES);
+  database.prepare(`DELETE FROM sqlite_sequence WHERE name IN (${placeholders})`).run(...IMPORTED_TABLES);
 }
 
 // Busca o id pela chave única; só insere se ainda não existir (evita "buracos" nos ids)
-function createIdResolver({ selectSql, insertSql }) {
-  const selectStatement = db.prepare(selectSql);
-  const insertStatement = db.prepare(insertSql);
+function createIdResolver({ database, selectSql, insertSql }) {
+  const selectStatement = database.prepare(selectSql);
+  const insertStatement = database.prepare(insertSql);
 
   return (...values) => {
     const existingRow = selectStatement.get(values[0]);
@@ -182,29 +201,33 @@ function createIdResolver({ selectSql, insertSql }) {
   };
 }
 
-function createResolvers() {
+function createResolvers(database) {
   return {
     classId: createIdResolver({
+      database,
       selectSql: "SELECT id FROM turmas WHERE codigo = ?",
       insertSql: "INSERT INTO turmas (codigo, nome) VALUES (?, ?)"
     }),
     subjectId: createIdResolver({
+      database,
       selectSql: "SELECT id FROM disciplinas WHERE codigo = ?",
       insertSql: "INSERT INTO disciplinas (codigo, nome) VALUES (?, ?)"
     }),
     teacherId: createIdResolver({
+      database,
       selectSql: "SELECT id FROM professores WHERE nome = ?",
       insertSql: "INSERT INTO professores (nome) VALUES (?)"
     }),
     roomId: createIdResolver({
+      database,
       selectSql: "SELECT id FROM ambientes WHERE nome = ?",
       insertSql: "INSERT INTO ambientes (nome) VALUES (?)"
     })
   };
 }
 
-function createInsertScheduleStatement() {
-  return db.prepare(`
+function createInsertScheduleStatement(database) {
+  return database.prepare(`
     INSERT INTO horarios (
       turma_id, disciplina_id, professor_id, ambiente_id,
       dia_semana, numero_aula, grupo, inicio, fim
@@ -238,27 +261,29 @@ function insertCatalog({ catalog, resolvers }) {
   catalog.teachers.forEach((teacherName) => resolvers.teacherId(teacherName));
 }
 
-// Tudo dentro de uma transação: se algo falhar, o banco volta ao estado anterior
-const replaceAllData = db.transaction(({ lessons, catalog }) => {
-  clearImportedTables();
+// Apaga e recria tudo dentro de uma transação: se algo falhar, o banco volta ao estado anterior
+export function replaceAllData(database, { lessons, catalog }) {
+  database.transaction(() => {
+    clearImportedTables(database);
 
-  const resolvers = createResolvers();
-  const insertSchedule = createInsertScheduleStatement();
+    const resolvers = createResolvers(database);
+    const insertSchedule = createInsertScheduleStatement(database);
 
-  insertCatalog({ catalog, resolvers });
+    insertCatalog({ catalog, resolvers });
 
-  for (const lesson of lessons) {
-    insertLesson({ lesson, resolvers, insertSchedule });
-  }
-});
+    for (const lesson of lessons) {
+      insertLesson({ lesson, resolvers, insertSchedule });
+    }
+  })();
+}
 
-function printSummary() {
+function printSummary(database) {
   const totals = IMPORTED_TABLES.map((tableName) => ({
     tabela: tableName,
-    total: db.prepare(`SELECT COUNT(*) AS total FROM ${tableName}`).get().total
+    total: database.prepare(`SELECT COUNT(*) AS total FROM ${tableName}`).get().total
   }));
 
-  const lessonsPerClass = db.prepare(`
+  const lessonsPerClass = database.prepare(`
     SELECT t.id, t.codigo, COUNT(h.id) AS aulas
     FROM turmas t
     LEFT JOIN horarios h ON h.turma_id = t.id
@@ -272,27 +297,29 @@ function printSummary() {
   console.table(lessonsPerClass);
 }
 
-function main() {
-  const workbook = XLSX.readFile(SPREADSHEET_PATH);
-  const lessons = extractLessons(readSheetRows({ workbook, sheetName: SCHEDULE_SHEET_NAME }));
-  const catalog = extractCatalog(readSheetRows({ workbook, sheetName: LISTS_SHEET_NAME }));
+function runFromCommandLine(database, spreadsheetPath) {
+  const { lessons, catalog } = extractScheduleData(XLSX.readFile(spreadsheetPath));
 
   console.log(`Aulas extraídas da planilha: ${lessons.length}`);
   console.log(`Ambientes na aba Listas: ${catalog.rooms.length}`);
   console.log(`Docentes na aba Listas: ${catalog.teachers.length}`);
 
-  if (lessons.length === 0) {
-    throw new Error("Nenhuma aula encontrada. O banco não foi alterado.");
-  }
-
-  replaceAllData({ lessons, catalog });
+  replaceAllData(database, { lessons, catalog });
   console.log("Importação concluída!");
-  printSummary();
+  printSummary(database);
 }
 
-try {
-  main();
-} catch (error) {
-  console.error("Falha na importação:", error.message);
-  process.exitCode = 1;
+// Só roda a importação quando o arquivo é executado direto (node imports/importarHorarios.js),
+// não quando outro arquivo importa as funções acima
+const isRunDirectly = Boolean(process.argv[1]) &&
+  path.resolve(process.argv[1]).toLowerCase() === currentFile.toLowerCase();
+
+if (isRunDirectly) {
+  try {
+    const { default: db } = await import("../src/database/database.js");
+    runFromCommandLine(db, process.argv[2] ? path.resolve(process.argv[2]) : DEFAULT_SPREADSHEET_PATH);
+  } catch (error) {
+    console.error("Falha na importação:", error.message);
+    process.exitCode = 1;
+  }
 }

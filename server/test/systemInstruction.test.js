@@ -1,34 +1,33 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import {
-  buildSystemInstruction,
-  descreverAgora,
-  instrucaoBase,
-} from "../src/agent/systemInstruction.js";
+import { buildSystemInstruction, systemInstruction } from "../src/agent/systemInstruction.js";
 
-test("descreve a data no fuso de São Paulo, não em UTC", () => {
-  // 01/01/2026 às 02:00 UTC ainda é 31/12/2025, 23:00 em São Paulo (UTC-3).
-  const agora = descreverAgora(new Date("2026-01-01T02:00:00Z"));
-  assert.equal(agora.data, "31/12/2025");
-  assert.equal(agora.hora, "23:00");
-  assert.equal(agora.diaDaSemana, "quarta-feira");
+test("informs the current weekday, date and time in São Paulo", () => {
+  const instruction = buildSystemInstruction(new Date("2026-11-30T17:35:00Z"));
+
+  assert.ok(instruction.includes("segunda-feira, 30/11/2026, 14:35"));
 });
 
-test("acerta o dia da semana quando o fuso muda a data", () => {
-  // Segunda 02:00 UTC ainda é domingo 23:00 em São Paulo.
-  const agora = descreverAgora(new Date("2026-03-02T02:00:00Z"));
-  assert.equal(agora.diaDaSemana, "domingo");
-  assert.equal(agora.data, "01/03/2026");
+test("uses São Paulo time even when UTC is already on the next day", () => {
+  const instruction = buildSystemInstruction(new Date("2026-12-01T02:59:00Z"));
+
+  assert.ok(instruction.includes("segunda-feira, 30/11/2026, 23:59"));
 });
 
-test("a instrução carrega a data e mantém as regras originais", () => {
-  const instrucao = buildSystemInstruction(new Date("2026-03-04T15:30:00Z"));
-  assert.match(instrucao, /quarta-feira, 04\/03\/2026, 12:30/);
-  assert.match(instrucao, /horário de Brasília/);
-  assert.ok(instrucao.includes(instrucaoBase.trim()));
+test("shows midnight as 00:00 instead of 24:00", () => {
+  const instruction = buildSystemInstruction(new Date("2026-12-01T03:00:00Z"));
+
+  assert.ok(instruction.includes("terça-feira, 01/12/2026, 00:00"));
 });
 
-test("explica ao agente como usar hoje e amanhã", () => {
-  const instrucao = buildSystemInstruction(new Date("2026-03-04T15:30:00Z"));
-  assert.match(instrucao, /"hoje", "amanhã"/);
+test("keeps the base rules before the clock line", () => {
+  const instruction = buildSystemInstruction(new Date("2026-11-30T17:35:00Z"));
+
+  assert.ok(instruction.startsWith(systemInstruction));
+});
+
+test("uses the current time when no date is given", () => {
+  const instruction = buildSystemInstruction();
+
+  assert.match(instruction, /Data e hora atuais em São Paulo: \S+, \d{2}\/\d{2}\/\d{4}, \d{2}:\d{2}\./);
 });

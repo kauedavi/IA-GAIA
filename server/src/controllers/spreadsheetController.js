@@ -46,12 +46,26 @@ export function spreadsheetReload(_req, res, next) {
   }
 }
 
-export function spreadsheetUploadController(req, res, next) {
+// O banco só é aberto quando alguém envia uma planilha (o chat continua lendo o gaia.xlsx)
+async function loadGridImporter() {
+  const [{ default: db }, { createGridImporter }] = await Promise.all([
+    import("../database/database.js"),
+    import("../services/gridImportService.js"),
+  ]);
+  return createGridImporter(db);
+}
+
+export async function spreadsheetUploadController(req, res, next) {
   if (!req.file) {
     return res.status(400).json({ success: false, error: "Envie uma planilha .xlsx, .xls ou .csv." });
   }
   try {
-    const data = saveSpreadsheetFromUpload(req.file.path, req.file.originalname);
+    // Se o banco não abrir, o envio no formato do app continua funcionando
+    const importGrid = await loadGridImporter().catch((error) => {
+      console.error("Importação da planilha em grade indisponível:", error.message);
+      return undefined;
+    });
+    const data = saveSpreadsheetFromUpload(req.file.path, req.file.originalname, { importGrid });
     return res.json({
       success: true,
       data: {

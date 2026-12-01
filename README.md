@@ -513,3 +513,29 @@ O resumo calcula:
 - Métricas de cache de horários.
 
 Os dados são processados localmente e não são enviados a serviços externos.
+
+## Banco de dados (SQLite)
+
+Requisito: Node 24 (`node --version`).
+
+A fonte dos horários é a planilha em grade `server/imports/Horários Tarde.xlsx`
+(abas `HorárioTARDE` e `Listas`). Ao receber uma versão nova, substitua o arquivo e rode o db:import.
+
+| Comando (na raiz) | O que faz |
+|---|---|
+| `npm run db:import --prefix server` | Recria o `gaia.db` a partir da planilha em grade |
+| `npm run db:verify --prefix server` | Mostra os totais do banco e verifica as chaves estrangeiras |
+| `npm run db:export --prefix server` | Gera `server/src/data/gaia.xlsx` (lido pelo chat) a partir do banco, mantendo as outras abas |
+| `npm test` | Roda todos os testes |
+
+Para importar outro arquivo: `node server/imports/importarHorarios.js caminho/da/planilha.xlsx`.
+
+### Atualizar os horários pelo app (admin)
+
+`POST /planilha/upload` (com o token de admin, campo `arquivo`) aceita:
+
+- **Planilha em grade** (aba `HorárioTARDE`): importa para o `gaia.db`, gera o `gaia.xlsx` e recarrega o chat.
+- **Planilha no formato do app** (aba `horarios`): substitui o `gaia.xlsx`.
+
+Qualquer outro arquivo é recusado com erro 400, sem alterar nada. A troca é "tudo ou nada":
+se a planilha tiver erro, o banco e o `gaia.xlsx` continuam como estavam.

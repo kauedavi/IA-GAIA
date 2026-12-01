@@ -97,7 +97,7 @@ async function generateWithFallback(contents, metrics, deadline, streamOptions) 
           contents,
           config: {
             // Recalculado a cada chamada: o agente precisa saber que dia é hoje.
-            systemInstruction: buildSystemInstruction(),
+                        systemInstruction: buildSystemInstruction(),
             tools: toolDeclarations,
             temperature: 0.2,
             httpOptions: {

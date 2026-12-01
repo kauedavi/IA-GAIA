@@ -1,18 +1,22 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { after, before, test, beforeEach } from "node:test";
 
 process.env.GEMINI_API_KEY = "test-gemini-api-key";
 process.env.GEMINI_MODEL = "test-primary-model";
 process.env.GEMINI_FALLBACK_MODEL = "test-fallback-model";
 
-const [{ app }, { gemini }, { toolHandlers }] = await Promise.all([
+const [{ app }, { gemini }, { toolHandlers }, { resetGeminiModelHealth }] = await Promise.all([
   import("../app.js"),
   import("../src/config/gemini.js"),
   import("../src/agent/tools/index.js"),
+  import("../src/services/chatService.js"),
 ]);
 
 let server;
 let apiUrl;
+
+// O cooldown dos modelos (circuit breaker) é global ao processo.
+beforeEach(() => resetGeminiModelHealth());
 
 before(async () => {
   server = app.listen(0);

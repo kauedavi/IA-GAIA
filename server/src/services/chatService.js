@@ -6,7 +6,10 @@ import { respondToLocalRoomIntent } from "./localRoomIntent.js";
 
 const MAX_ROUNDS = 4;
 const MAX_RETRIES = 3;
-const DEFAULT_CHAT_DEADLINE_MS = 90_000;
+const MAX_ATTEMPTS_PER_MODEL = 2;
+// Precisa ficar abaixo do limite do cliente (55s em client/src/features/assistant.js)
+// para que o erro chegue ao usuário antes de o cliente cancelar a requisição.
+const DEFAULT_CHAT_DEADLINE_MS = 45_000;
 const GEMINI_MIN_REQUEST_TIMEOUT_MS = 10_000;
 const configuredChatDeadline = Number(process.env.GEMINI_CHAT_DEADLINE_MS);
 const CHAT_DEADLINE_MS = Number.isFinite(configuredChatDeadline) && configuredChatDeadline > 0
@@ -100,10 +103,23 @@ async function generateWithFallback(contents, metrics, deadline, streamOptions) 
   const models = [geminiModel, geminiFallbackModel].filter(
     (model, index, list) => model && list.indexOf(model) === index
   );
+  // Alterna entre os modelos (principal → fallback → principal → fallback).
+  // Um 503/429 costuma indicar sobrecarga do modelo, então trocar de modelo
+  // imediatamente é mais eficaz do que insistir no mesmo.
+  const attemptsPerModel = models.length > 1 ? MAX_ATTEMPTS_PER_MODEL : MAX_RETRIES;
   let lastError;
 
-  for (const model of models) {
-    for (let attempt = 0; attempt < MAX_RETRIES; attempt += 1) {
+  for (let attempt = 0; attempt < attemptsPerModel; attempt += 1) {
+    for (const [modelIndex, model] of models.entries()) {
+      if (attempt > 0 && modelIndex === 0) {
+        // Backoff apenas ao voltar a um modelo que já falhou.
+        const retryDelay = 1000 * attempt;
+        const delayMs = Math.min(retryDelay, deadline - performance.now());
+        if (delayMs <= 0) throw createDeadlineError();
+        if (metrics) metrics.gemini_retry_delay_ms += delayMs;
+        await delay(delayMs);
+      }
+
       const remainingMs = Math.floor(deadline - performance.now());
       if (remainingMs < GEMINI_MIN_REQUEST_TIMEOUT_MS) throw createDeadlineError();
       if (attempt === 0 && metrics && model !== models[0]) {
@@ -162,7 +178,6 @@ async function generateWithFallback(contents, metrics, deadline, streamOptions) 
         setTelemetryCategory(error, isTimeoutError(error) ? "gemini_timeout" : "gemini_failure");
         if (metrics) metrics.gemini_failures += 1;
         if (!isTransientError(error)) throw error;
-        if (attempt === MAX_RETRIES - 1) break;
       } finally {
         const duration = performance.now() - startedAt;
         if (metrics) {
@@ -177,11 +192,6 @@ async function generateWithFallback(contents, metrics, deadline, streamOptions) 
           });
         }
       }
-      const retryDelay = 1000 * (attempt + 1);
-      const delayMs = Math.min(retryDelay, deadline - performance.now());
-      if (delayMs <= 0) throw createDeadlineError();
-      if (metrics) metrics.gemini_retry_delay_ms += delayMs;
-      await delay(delayMs);
     }
   }
 

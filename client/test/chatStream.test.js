@@ -4,17 +4,21 @@ import { readChatStream, requestChat } from "../src/features/chatStream.js";
 
 test("renders streamed text and applies server reset events", async () => {
   const chunks = [
+    'event: status\ndata: {"text":"Consultando os horários cadastrados…"}\n\n',
     'event: chunk\ndata: {"text":"Hello "}\n\n',
     'event: reset\ndata: {}\n\nevent: chunk\ndata: {"text":"Hi"}\n\n',
     'event: done\ndata: {"success":true,"data":{"message":"Hi","action":{"type":"NONE"}}}\n\n',
   ];
   const response = createStreamResponse(chunks);
   const visibleText = [];
+  const statuses = [];
   const result = await readChatStream(response, {
     onChunk: (text) => visibleText.push(text),
     onReset: () => visibleText.splice(0),
+    onStatus: (text) => statuses.push(text),
   });
 
+  assert.deepEqual(statuses, ["Consultando os horários cadastrados…"]);
   assert.deepEqual(visibleText, ["Hi"]);
   assert.deepEqual(result.data, { message: "Hi", action: { type: "NONE" } });
 });

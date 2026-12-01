@@ -6,7 +6,7 @@ import { respondToLocalRoomIntent } from "./localRoomIntent.js";
 
 const MAX_ROUNDS = 4;
 const MAX_RETRIES = 3;
-const CHAT_DEADLINE_MS = 25_000;
+const CHAT_DEADLINE_MS = 45_000;
 const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 const RETRYABLE_ERROR_CODES = new Set([
   "ECONNRESET",
@@ -24,6 +24,7 @@ export async function chatService(message, metrics, streamOptions = {}) {
   if (localResponse) return localResponse;
 
   const deadline = performance.now() + CHAT_DEADLINE_MS;
+
   let contents = [{ role: "user", parts: [{ text: message }] }];
   let action = { type: "NONE" };
 
@@ -34,6 +35,13 @@ export async function chatService(message, metrics, streamOptions = {}) {
     const calls = response.functionCalls || [];
     if (!calls.length) {
       return { message: response.text || "Não consegui gerar uma resposta.", action };
+    }
+
+    if (streamOptions.onStatus) {
+      const progressLabels = [...new Set(calls.map(({ name }) => getToolProgressLabel(name)))];
+      await streamOptions.onStatus(
+        progressLabels.length === 1 ? progressLabels[0] : "Consultando informações…"
+      );
     }
 
     const modelParts = response.candidates?.[0]?.content?.parts;
@@ -64,9 +72,23 @@ export async function chatService(message, metrics, streamOptions = {}) {
       return { functionResponse: { name: call.name, response: toolResponse } };
     });
     contents.push({ role: "user", parts: functionParts });
+    if (streamOptions.onStatus) {
+      await streamOptions.onStatus("Enviando os dados consultados ao Gemini…");
+    }
   }
 
   throw new Error("Limite de chamadas de ferramentas excedido.");
+}
+
+function getToolProgressLabel(name) {
+  switch (name) {
+    case "consultar_horarios":
+      return "Consultando os horários cadastrados…";
+    case "consultar_rota":
+      return "Consultando os dados da sala…";
+    default:
+      return "Consultando informações…";
+  }
 }
 
 async function generateWithFallback(contents, metrics, deadline, streamOptions) {
@@ -106,6 +128,15 @@ async function generateWithFallback(contents, metrics, deadline, streamOptions) 
             ...(streamOptions.signal ? { abortSignal: streamOptions.signal } : {}),
           },
         };
+        if (streamOptions.onStatus) {
+          const status =
+            attempt > 0
+              ? "Tentando novamente no Gemini…"
+              : model !== models[0]
+                ? "Usando o modelo alternativo do Gemini…"
+                : "Consultando o Gemini…";
+          await streamOptions.onStatus(status);
+        }
         const response = streamOptions.onText
           ? await generateStreamingResponse(request, streamOptions)
           : await gemini.models.generateContent(request);

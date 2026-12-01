@@ -43,9 +43,8 @@ app.use(
       if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
       return callback(new Error("Origem não autorizada pelo CORS."));
     },
-    // Explícito para o preflight não barrar o JWT do Supabase (Authorization)
-    // nem o token de administrador da planilha.
-    allowedHeaders: ["Content-Type", "Accept", "Authorization", "X-GAIA-Admin"],
+    // Explícito para o preflight não barrar o JWT do Supabase (Authorization).
+    allowedHeaders: ["Content-Type", "Accept", "Authorization"],
   })
 );
 app.use((req, res, next) => {

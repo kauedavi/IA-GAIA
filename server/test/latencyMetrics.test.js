@@ -248,7 +248,7 @@ test("does not retry or use fallback for permanent Gemini validation errors", as
   assert.equal(metrics.logical_result, "failure");
   assert.equal(metrics.fallback_attempted, false);
   assert.equal(metrics.fallback_used, false);
-  assert.ok(requestOptions.timeout > 0 && requestOptions.timeout <= 25_000);
+  assert.ok(requestOptions.timeout > 0 && requestOptions.timeout <= 45_000);
   assert.deepEqual(requestOptions.retryOptions, { attempts: 1 });
   assert.ok(!JSON.stringify(metrics).includes("VALIDATION_PROMPT_MUST_NOT_BE_LOGGED"));
 });

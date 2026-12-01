@@ -645,11 +645,29 @@ function addMsg(quem, texto, extra) {
 }
 function digitando() {
   var d = document.createElement("div");
-  d.className = "msg ia digitando";
-  d.innerHTML = "<span></span><span></span><span></span>";
+  renderizarIndicador(d, "");
   $("conversa").appendChild(d);
   $("conversa").scrollTop = 1e9;
   return d;
+}
+function renderizarIndicador(node, texto) {
+  node.className = "msg ia digitando";
+  node.textContent = "";
+  var status = document.createElement("span");
+  status.className = "digitando-status";
+  status.textContent = texto;
+  var pontos = document.createElement("span");
+  pontos.className = "digitando-pontos";
+  for (var i = 0; i < 3; i++) pontos.appendChild(document.createElement("span"));
+  node.appendChild(pontos);
+  if (texto) node.appendChild(status);
+}
+function atualizarStatusTransmitido(id, texto) {
+  var pedido = pendentes[id];
+  if (!pedido || pedido.cancelado || typeof texto !== "string") return;
+  pedido.status = texto;
+  if (!pedido.streamNode) renderizarIndicador(pedido.dg, texto);
+  $("conversa").scrollTop = 1e9;
 }
 function adicionarTextoTransmitido(id, texto) {
   var pedido = pendentes[id];
@@ -665,8 +683,7 @@ function adicionarTextoTransmitido(id, texto) {
 function reiniciarTextoTransmitido(id) {
   var pedido = pendentes[id];
   if (!pedido || pedido.cancelado) return;
-  pedido.dg.className = "msg ia digitando";
-  pedido.dg.innerHTML = "<span></span><span></span><span></span>";
+  renderizarIndicador(pedido.dg, pedido.status || "");
   pedido.streamNode = null;
   $("conversa").scrollTop = 1e9;
 }
@@ -859,7 +876,12 @@ function perguntarIA(txt) {
     typeof AbortController !== "undefined" ? new AbortController() : null;
   chatRequestController = controller;
   chatRequestId = id;
-  pendentes[id] = { dg: dg, txt: txt, controller: controller };
+  pendentes[id] = {
+    dg: dg,
+    txt: txt,
+    controller: controller,
+    status: "",
+  };
   definirEstadoEnvio(true);
 
   chatRequestTimeout = setTimeout(function () {
@@ -874,7 +896,7 @@ function perguntarIA(txt) {
         JSON.stringify({ ok: false, erro: "tempo limite ao buscar resposta" }),
       );
     }
-  }, 30000);
+  }, 55000);
 
   var transporte = window.GAIA_CHAT_TRANSPORT;
   if (!transporte || typeof transporte.request !== "function") {
@@ -891,6 +913,9 @@ function perguntarIA(txt) {
     signal: controller ? controller.signal : undefined,
     onChunk: function (texto) {
       adicionarTextoTransmitido(id, texto);
+    },
+    onStatus: function (texto) {
+      atualizarStatusTransmitido(id, texto);
     },
     onReset: function () {
       reiniciarTextoTransmitido(id);

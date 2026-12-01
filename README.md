@@ -90,7 +90,6 @@ Variáveis suportadas:
 | `PORT` | Não | `3000` | Porta HTTP da API |
 | `CLIENT_ORIGIN` | Não | - | Origens adicionais permitidas pelo CORS, separadas por vírgula |
 | `GAIA_SPREADSHEET_PATH` | Não | `server/src/data/gaia.xlsx` | Caminho da planilha de horários, salas e cursos |
-| `GAIA_ADMIN_TOKEN` | Não | - | Senha para enviar ou recarregar a planilha pela API. Sem ela, essas duas rotas ficam desativadas |
 | `GAIA_DATABASE_PATH` | Não | `server/src/database/gaia.db` | Caminho do banco SQLite de horários |
 | `SUPABASE_URL` | Não | - | URL do projeto Supabase. Sem ela, o login na nuvem fica desligado |
 | `SUPABASE_ANON_KEY` | Não | - | Chave pública do Supabase (publishable ou anon legada), usada para validar o token do usuário |
@@ -318,21 +317,13 @@ Limite do corpo JSON: 32 KB.
 |---|---|---|
 | `GET` | `/api/planilha/status` | Fonte atual e contagens |
 | `GET` | `/api/planilha/dados` | Dados completos em memória |
-| `POST` | `/api/planilha/recarregar` | Recarrega o arquivo configurado |
-| `POST` | `/api/planilha/upload` | Envia uma planilha no campo multipart `arquivo` |
 | `GET` | `/api/planilha/eventos` | Notificações SSE de recarga |
-
-Exemplo de upload no PowerShell:
-
-```powershell
-curl.exe -H "Authorization: Bearer SEU_GAIA_ADMIN_TOKEN" -F "arquivo=@C:\caminho\gaia.xlsx" http://localhost:3000/api/planilha/upload
-```
 
 ## Fonte de horários e salas
 
-O backend aceita arquivos `.xlsx`, `.xls` e `.csv`. O arquivo padrão é `server/src/data/gaia.xlsx`, mas pode ser definido por `GAIA_SPREADSHEET_PATH` ou enviado pela API.
+O backend aceita arquivos `.xlsx`, `.xls` e `.csv`. `GAIA_SPREADSHEET_PATH` é opcional: se omitida, o backend usa `server/src/data/gaia.xlsx`. Defina essa variável apenas se quiser apontar para outra planilha. O arquivo é observado para recargas automáticas quando muda; a API não oferece upload nem recarga manual.
 
-Alterações no arquivo são monitoradas e carregadas automaticamente. Após recarregar, o cache de consultas determinísticas é limpo.
+Após recarregar, o cache de consultas determinísticas é limpo.
 
 Abas reconhecidas:
 
@@ -375,7 +366,7 @@ Colunas aceitas:
 
 Os nomes de abas e colunas são normalizados: não diferenciam maiúsculas, minúsculas, acentos, espaços ou sublinhados.
 
-O envio (`/api/planilha/upload`) e a recarga (`/api/planilha/recarregar`) exigem o cabeçalho `Authorization: Bearer <GAIA_ADMIN_TOKEN>`. Sem `GAIA_ADMIN_TOKEN` configurado, as duas rotas respondem 403. A API informa a quantidade de horários, salas e cursos carregados.
+O arquivo é lido no início do servidor e observado para recargas automáticas quando ele muda. A API não oferece upload nem recarga manual da planilha; para trocar os dados, atualize o arquivo configurado e o observador fará a leitura.
 
 A planilha padrão `server/src/data/gaia.xlsx` já vem com a grade real da tarde (348 aulas, 13 turmas), gerada a partir de `server/src/database/gaia.db`. Depois de importar uma grade nova no banco (`server/imports/importarHorarios.js`), gere a planilha de novo:
 
@@ -389,7 +380,8 @@ node server/imports/exportarPlanilha.js
 
 O cliente tenta `POST /api/chat/stream` primeiro.
 
-- A resposta usa eventos `chunk`, `reset`, `done` e `error`.
+- A resposta usa eventos `status`, `chunk`, `reset`, `done` e `error`.
+- Enquanto os três pontos são exibidos, `status` informa operações observáveis emitidas pela API: recebimento da solicitação, chamada ao Gemini, execução de ferramenta e envio dos dados consultados para gerar a resposta. O raciocínio interno do modelo não é exposto.
 - Quando há uma chamada de ferramenta Gemini entre partes de texto, o cliente remove o texto anterior e aplica a resposta final.
 - Quando SSE não está disponível ou retorna um status legado, o cliente volta automaticamente para `POST /api/chat`.
 
@@ -411,7 +403,7 @@ Os logs registram hits, misses e duração do cache sem armazenar filtros ou res
 
 ### Deadline e fallback
 
-Uma chamada de chat tem limite máximo de 25 segundos, até quatro rodadas de ferramentas e até três tentativas por modelo. Em falhas transitórias, o backend pode tentar o modelo fallback configurado em `GEMINI_FALLBACK_MODEL`.
+Uma chamada de chat tem limite máximo de 45 segundos, até quatro rodadas de ferramentas e até três tentativas por modelo. O cliente aguarda até 55 segundos antes de cancelar. Em falhas transitórias, o backend pode tentar o modelo fallback configurado em `GEMINI_FALLBACK_MODEL`.
 
 ## Testes
 

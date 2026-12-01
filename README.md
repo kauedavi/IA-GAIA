@@ -402,7 +402,7 @@ Os logs registram hits, misses e duração do cache sem armazenar filtros ou res
 
 ### Deadline e fallback
 
-Uma chamada de chat tem limite máximo de 25 segundos, até quatro rodadas de ferramentas e até três tentativas por modelo. Em falhas transitórias, o backend pode tentar o modelo fallback configurado em `GEMINI_FALLBACK_MODEL`.
+Uma chamada de chat tem limite máximo de 45 segundos, até quatro rodadas de ferramentas e até três tentativas por modelo. O cliente aguarda até 55 segundos antes de cancelar. Em falhas transitórias, o backend pode tentar o modelo fallback configurado em `GEMINI_FALLBACK_MODEL`.
 
 ## Testes
 

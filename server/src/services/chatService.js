@@ -6,7 +6,7 @@ import { respondToLocalRoomIntent } from "./localRoomIntent.js";
 
 const MAX_ROUNDS = 4;
 const MAX_RETRIES = 3;
-const CHAT_DEADLINE_MS = 25_000;
+const CHAT_DEADLINE_MS = 45_000;
 const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 const RETRYABLE_ERROR_CODES = new Set([
   "ECONNRESET",

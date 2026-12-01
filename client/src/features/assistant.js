@@ -874,7 +874,7 @@ function perguntarIA(txt) {
         JSON.stringify({ ok: false, erro: "tempo limite ao buscar resposta" }),
       );
     }
-  }, 30000);
+  }, 55000);
 
   var transporte = window.GAIA_CHAT_TRANSPORT;
   if (!transporte || typeof transporte.request !== "function") {

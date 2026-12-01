@@ -2837,6 +2837,10 @@ nav button {
     right: calc(50% - 320px)
   }
 
+  #tLogin {
+    width: auto
+  }
+
   #app,
   #tLogin {
     background: var(--bg);

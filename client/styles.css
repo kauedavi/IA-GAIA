@@ -3698,3 +3698,218 @@ html {
 :root[data-contraste="alto"] #bt2D.on, :root[data-contraste="alto"] #bt3D.on,
 :root[data-contraste="alto"] .andar-controles button.on,
 :root[data-contraste="alto"] #nvProx { color: var(--sobre-pri) !important; }
+
+/* Responsividade para tablets e telas maiores; os estilos mobile seguem como base. */
+@media (min-width: 768px) {
+  #app,
+  #tLogin,
+  #folha {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: 960px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  #app,
+  #tLogin {
+    border-left: 1px solid var(--linha);
+    border-right: 1px solid var(--linha);
+    box-shadow: 0 0 60px rgba(0, 0, 0, .25);
+  }
+
+  nav {
+    left: 0;
+    right: 0;
+    max-width: 960px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .tela:not(#tGaia):not(#tLogin):not(.mapa-tela) {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  .inicio-titulo-menu,
+  .inicio-boas-vindas,
+  .inicio-destaques,
+  .inicio-grade,
+  .inicio-secao {
+    max-width: 100%;
+  }
+
+  .inicio-destaques {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .inicio-avisos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .inicio-boas-vindas h1 {
+    font-size: 28px;
+  }
+
+  .chat-header {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  .chat-content {
+    padding: 24px 28px 16px;
+  }
+
+  .welcome-message,
+  .chat-quick-actions,
+  .chat-home #conversa {
+    max-width: 760px;
+  }
+
+  .chat-input {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  .mapa-tela {
+    padding: 16px 24px calc(80px + env(safe-area-inset-bottom));
+  }
+
+  .mapa-topo h2 {
+    font-size: 22px;
+  }
+
+  .mapa-label {
+    font-size: 14px;
+  }
+
+  #mapaCx {
+    min-height: 320px;
+  }
+
+  .mapa-iniciar {
+    max-width: 480px;
+    align-self: center;
+  }
+
+  #tLogin > * {
+    max-width: 440px;
+  }
+
+  nav {
+    height: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  nav button {
+    min-width: 76px;
+    padding: 8px 14px;
+  }
+
+  .fab {
+    right: max(20px, calc(50% - 460px));
+  }
+}
+
+@media (min-width: 1024px) {
+  #app,
+  #tLogin {
+    max-width: 1280px;
+  }
+
+  #folha {
+    max-width: 1000px;
+  }
+
+  nav {
+    max-width: 1280px;
+  }
+
+  .tela:not(#tGaia):not(#tLogin):not(.mapa-tela) {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+
+  .inicio-titulo-menu,
+  .inicio-boas-vindas,
+  .inicio-destaques,
+  .inicio-grade,
+  .inicio-secao {
+    max-width: 1120px;
+  }
+
+  .inicio-grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .inicio-secao h2 {
+    font-size: 20px;
+  }
+
+  .inicio-boas-vindas h1 {
+    font-size: 32px;
+  }
+
+  .chat-header {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+
+  .chat-content {
+    padding: 32px 40px 20px;
+  }
+
+  .welcome-message,
+  .chat-quick-actions,
+  .chat-home #conversa {
+    max-width: 960px;
+  }
+
+  .chat-quick-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .chat-home .msg {
+    max-width: 76%;
+    font-size: 16px;
+  }
+
+  .chat-input {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+
+  .mapa-tela {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  .mapa-seletores {
+    gap: 16px;
+  }
+
+  .mapa-seletor {
+    padding: 14px 16px;
+  }
+
+  .mapa-area {
+    margin-top: 4px;
+  }
+
+  .mapa-iniciar {
+    min-height: 48px;
+  }
+
+  #tLogin > * {
+    max-width: 480px;
+  }
+
+  nav button {
+    min-width: 88px;
+    font-size: 13px;
+  }
+
+  .fab {
+    right: max(20px, calc(50% - 620px));
+  }
+}

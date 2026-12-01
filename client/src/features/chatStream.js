@@ -16,7 +16,7 @@ async function authHeaders() {
   }
 }
 
-export async function requestChat({ url, message, signal, onChunk, onReset }) {
+export async function requestChat({ url, message, signal, onChunk, onReset, onStatus }) {
   if (typeof ReadableStream === "undefined") {
     return requestNonStream({ url, message, signal });
   }
@@ -43,10 +43,10 @@ export async function requestChat({ url, message, signal, onChunk, onReset }) {
     throw new Error("O servidor iniciou streaming sem disponibilizar o corpo da resposta.");
   }
 
-  return readChatStream(response, { onChunk, onReset });
+  return readChatStream(response, { onChunk, onReset, onStatus });
 }
 
-export async function readChatStream(response, { onChunk, onReset }) {
+export async function readChatStream(response, { onChunk, onReset, onStatus }) {
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -64,6 +64,7 @@ export async function readChatStream(response, { onChunk, onReset }) {
         if (event) {
           if (event.type === "chunk") onChunk(event.data.text);
           if (event.type === "reset") onReset();
+          if (event.type === "status" && onStatus) onStatus(event.data.text);
           if (event.type === "done") result = event.data;
           if (event.type === "error") throw new Error(event.data.error || "Falha ao gerar a resposta.");
         }

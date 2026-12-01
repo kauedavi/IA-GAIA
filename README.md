@@ -380,7 +380,8 @@ node server/imports/exportarPlanilha.js
 
 O cliente tenta `POST /api/chat/stream` primeiro.
 
-- A resposta usa eventos `chunk`, `reset`, `done` e `error`.
+- A resposta usa eventos `status`, `chunk`, `reset`, `done` e `error`.
+- Enquanto os três pontos são exibidos, `status` informa operações observáveis emitidas pela API: recebimento da solicitação, chamada ao Gemini, execução de ferramenta e envio dos dados consultados para gerar a resposta. O raciocínio interno do modelo não é exposto.
 - Quando há uma chamada de ferramenta Gemini entre partes de texto, o cliente remove o texto anterior e aplica a resposta final.
 - Quando SSE não está disponível ou retorna um status legado, o cliente volta automaticamente para `POST /api/chat`.
 

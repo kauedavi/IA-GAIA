@@ -326,7 +326,38 @@ h3 {
   margin-top: 6px
 }
 
-.digitando span {
+.digitando {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px
+}
+
+.digitando-status {
+  color: var(--tx2);
+  font-size: 13px;
+  text-align: left;
+  animation: etapaEntrar 220ms ease both
+}
+
+.digitando-pontos {
+  display: inline-flex;
+  align-items: center
+}
+
+@keyframes etapaEntrar {
+  from {
+    opacity: 0;
+    transform: translateY(3px)
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0)
+  }
+}
+
+.digitando-pontos span {
   display: inline-block;
   width: 6px;
   height: 6px;
@@ -336,11 +367,11 @@ h3 {
   animation: pul 1s infinite
 }
 
-.digitando span:nth-child(2) {
+.digitando-pontos span:nth-child(2) {
   animation-delay: .15s
 }
 
-.digitando span:nth-child(3) {
+.digitando-pontos span:nth-child(3) {
   animation-delay: .3s
 }
 

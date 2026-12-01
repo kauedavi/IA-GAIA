@@ -6,7 +6,12 @@ import { respondToLocalRoomIntent } from "./localRoomIntent.js";
 
 const MAX_ROUNDS = 4;
 const MAX_RETRIES = 3;
-const CHAT_DEADLINE_MS = 45_000;
+const DEFAULT_CHAT_DEADLINE_MS = 90_000;
+const GEMINI_MIN_REQUEST_TIMEOUT_MS = 10_000;
+const configuredChatDeadline = Number(process.env.GEMINI_CHAT_DEADLINE_MS);
+const CHAT_DEADLINE_MS = Number.isFinite(configuredChatDeadline) && configuredChatDeadline > 0
+  ? Math.min(configuredChatDeadline, 300_000)
+  : DEFAULT_CHAT_DEADLINE_MS;
 const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 const RETRYABLE_ERROR_CODES = new Set([
   "ECONNRESET",
@@ -100,7 +105,7 @@ async function generateWithFallback(contents, metrics, deadline, streamOptions) 
   for (const model of models) {
     for (let attempt = 0; attempt < MAX_RETRIES; attempt += 1) {
       const remainingMs = Math.floor(deadline - performance.now());
-      if (remainingMs <= 0) throw createDeadlineError();
+      if (remainingMs < GEMINI_MIN_REQUEST_TIMEOUT_MS) throw createDeadlineError();
       if (attempt === 0 && metrics && model !== models[0]) {
         metrics.fallback_attempted = true;
       }

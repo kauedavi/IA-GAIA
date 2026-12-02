@@ -126,6 +126,8 @@
       </header>
 
       <div class="chat-content">
+        <div id="sugestoes" class="chat-quick-actions"></div>
+        <div class="chat-divider" aria-hidden="true"></div>
         <div class="welcome-message">
           <img class="chat-avatar message-avatar" src="src/img/Avatar%20de%20Rob%C3%B4%20Neon%20emblema%20circular.png"
             alt="" />
@@ -137,7 +139,6 @@
         </div>
 
         <div id="cxAgora" class="chat-now"></div>
-        <div id="sugestoes" class="chat-quick-actions"></div>
         <div id="conversa" class="conversa" aria-live="polite" aria-label="Conversa com G.A.I.A."></div>
         <div class="chat-brand-footer">
           <img class="chat-avatar footer-avatar" src="src/img/Robô Mascote Neon S.png" alt="" />
@@ -146,8 +147,8 @@
       </div>
 
       <div class="entradaLinha chat-input">
-        <button id="btMic" class="voice-button" type="button" aria-label="Falar"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/mic.svg)" aria-hidden="true"></span></button>
         <input id="entrada" autocomplete="off" placeholder="Digite uma pergunta para G.A.I.A..." />
+        <button id="btMic" class="voice-button" type="button" aria-label="Falar"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/mic.svg)" aria-hidden="true"></span></button>
         <button id="btEnviar" class="send-button" type="button" aria-label="Enviar mensagem"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/send.svg)" aria-hidden="true"></span></button>
       </div>
 
@@ -195,9 +196,11 @@
           <button id="nvCancelar" type="button">Encerrar navegação</button>
         </div>
         <div id="andarControles" class="andar-controles" aria-label="Controles de pavimento"><button id="andarSubir"
-            type="button" aria-label="Subir um andar">⌃</button><button id="andarDescer" type="button"
-            aria-label="Descer um andar">⌄</button><button id="btTodosAndares" type="button"
-            aria-label="Ver todos os andares" aria-pressed="false"><span class="icone-olho"
+            type="button" aria-label="Subir um andar"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/arrow_drop_up.svg)" aria-hidden="true"></span></button><button id="andarDescer" type="button"
+            aria-label="Descer um andar"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/arrow_drop_down.svg)" aria-hidden="true"></span></button><button id="btTodosAndares" type="button"
+            aria-label="Ver todos os andares" aria-pressed="false"><span class="gaia-icon visibilidade-on"
+              style="--gaia-icon:url(src/img/icons/visibility.svg)" aria-hidden="true"></span><span
+              class="gaia-icon visibilidade-off" style="--gaia-icon:url(src/img/icons/visibility_off.svg)"
               aria-hidden="true"></span></button></div>
       </div>
       <div id="andares" hidden></div>

@@ -475,6 +475,28 @@ svg.i {
   stroke-linejoin: round
 }
 
+.gaia-icon {
+  display: inline-block;
+  width: 1.35em;
+  height: 1.35em;
+  flex: 0 0 auto;
+  background-color: currentColor;
+  mask-image: var(--gaia-icon);
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-image: var(--gaia-icon);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+.gaia-icon.i,
+nav .nav-icon {
+  width: 22px;
+  height: 22px;
+}
+
 /* navegação */
 nav {
   position: fixed;
@@ -559,6 +581,11 @@ nav button.on svg {
   transform: rotate(8deg) scale(1.04);
   border-color: var(--pri);
   background: var(--card2);
+}
+
+.inicio-ajustes > .gaia-icon {
+  width: 22px;
+  height: 22px;
 }
 
 .inicio-boas-vindas {
@@ -677,6 +704,11 @@ nav button.on svg {
   font-size: 20px;
 }
 
+.inicio-aviso-icone > .gaia-icon {
+  width: 20px;
+  height: 20px;
+}
+
 .inicio-aviso b,
 .inicio-aviso small {
   display: block;
@@ -736,6 +768,11 @@ nav button.on svg {
   place-items: center;
   font-size: 26px;
   flex: 0 0 auto;
+}
+
+.inicio-card-icone > .gaia-icon {
+  width: 24px;
+  height: 24px;
 }
 
 .inicio-card b,
@@ -1392,8 +1429,8 @@ nav button.on svg {
 }
 
 .quick-icon {
-  font-size: 18px;
-  line-height: 1;
+  width: 20px;
+  height: 20px;
 }
 
 .chat-home #conversa {
@@ -1500,6 +1537,11 @@ nav button.on svg {
 .voice-button.gravando {
   background: #ef5960;
   color: #fff;
+}
+
+.chat-input .gaia-icon {
+  width: 20px;
+  height: 20px;
 }
 
 .legacy-3d {
@@ -1875,6 +1917,20 @@ nav button.on svg {
   color: #fff;
   font-size: 16px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, .1)
+}
+
+.mapa-onde > .gaia-icon,
+.mapa-iniciar > .gaia-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+}
+
+.mapa-input > .gaia-icon {
+  width: 18px;
+  height: 18px;
+  margin-left: 8px;
+  padding-left: 0;
 }
 
   .mapa-iniciar:active {
@@ -2457,6 +2513,13 @@ nav button {
   vertical-align: -6px
 }
 
+#tAjustes h3 > .gaia-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  vertical-align: -4px;
+}
+
 .login-acao-principal {
   border: 1px solid var(--login-red);
   background: var(--login-red);
@@ -2935,7 +2998,7 @@ nav button {
   width: 42px;
   height: 28px;
   margin-left: auto;
-  background: url("src/img/senai.svg") center / contain no-repeat;
+  background: url("src/img/senai.png") center / contain no-repeat;
 }
 
 #tHorarios .card,

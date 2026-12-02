@@ -12,7 +12,9 @@ renderRota = function () {
   if (!D.rede || PLANTA) return;
   if (!para) {
     $("rota").innerHTML =
-      '<div class="nota" style="padding:4px 2px">Clique numa sala no mapa ou busque acima para ver o caminho. Não sabe onde está? Clique em <b>📍 Onde estou?</b></div>';
+      '<div class="nota" style="padding:4px 2px">Clique numa sala no mapa ou busque acima para ver o caminho. Não sabe onde está? Clique em <b>' +
+      gaiaIcon("local") +
+      " Onde estou?</b></div>";
     return;
   }
   var sv = CFG.de,
@@ -31,7 +33,11 @@ renderRota = function () {
     h += '<div class="resumoRota"><span>' + esc(res.txt) + "</span></div>";
     if (!M3.nav)
       h +=
-        '<div class="acoesRota"><button class="botao" id="btNav">▶ Iniciar navegação</button><button class="botao sec peq" id="btInverter" title="Trocar origem e destino">⇅ Inverter</button></div>';
+        '<div class="acoesRota"><button class="botao" id="btNav">' +
+        gaiaIcon("navegacao") +
+        ' Iniciar navegação</button><button class="botao sec peq" id="btInverter" title="Trocar origem e destino">' +
+        gaiaIcon("inverter") +
+        " Inverter</button></div>";
     h +=
       '<ol class="passos passosNav">' +
       ps
@@ -55,7 +61,9 @@ renderRota = function () {
     h +=
       '<div class="nota" style="margin-top:8px">' + esc(para.dica) + "</div>";
   h +=
-    '<div class="acoesRota" style="margin-top:10px"><button class="botao sec peq" id="btEstouAqui">📍 Estou aqui</button></div>';
+    '<div class="acoesRota" style="margin-top:10px"><button class="botao sec peq" id="btEstouAqui">' +
+    gaiaIcon("local") +
+    " Estou aqui</button></div>";
   var aulasAqui = D.aulas.filter(function (a) {
     return a.sala === para.id && a.tipo !== "intervalo";
   });

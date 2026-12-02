@@ -28,26 +28,49 @@ function novoId(p) {
     p + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36)
   );
 }
+// Compacta um texto de sala: sem acentos, "laboratorio" vira "lab" e os zeros
+// a esquerda somem, de forma que "Lab.05", "lab 5", "LAB05" e "l5" virem "lab5".
+function chaveSala(v) {
+  return norm(v)
+    .replace(/\blaboratorios?\b/g, "lab")
+    .replace(/\b0+(\d)/g, "$1")
+    .replace(/\s+/g, "");
+}
+// Codigo canonico de laboratorio ("lab7") ou de sala de aula ("sala4"), ou null.
+function codigoSala(v) {
+  var c = chaveSala(v);
+  var lab = c.match(/^(?:l|lab)0*(\d+)$/);
+  if (lab) return "lab" + Number(lab[1]);
+  var aula = c.match(/^(?:sala(?:deaula)?|sa)0*(\d+)$/);
+  if (aula) return "sala" + Number(aula[1]);
+  return null;
+}
+// Codigos que identificam um comodo do mapa. Usa id, nome e codigo_porta sem
+// alterar nenhum deles: o que o usuario ve no mapa continua igual.
+function codigosDoComodo(s) {
+  var out = [];
+  [s.id, s.nome, s.codigo_porta].forEach(function (v) {
+    var c = v && codigoSala(v);
+    if (c && out.indexOf(c) < 0) out.push(c);
+  });
+  // Ids como "L9 (Laboratório de Redes 1)" ou "lab17" trazem o codigo no inicio.
+  var p = chaveSala(s.id).match(/^(?:l|lab)0*(\d+)(?:\D|$)/);
+  if (p && out.indexOf("lab" + Number(p[1])) < 0) out.push("lab" + Number(p[1]));
+  return out;
+}
 function sala(id) {
   if (!id) return null;
   var chave = String(id).trim();
   for (var i = 0; i < D.salas.length; i++)
     if (D.salas[i].id === chave) return D.salas[i];
-  var alvo = norm(chave).replace(/\blaboratorio\b/g, "lab").replace(/\s+/g, "");
-  var labNum = alvo.match(/^(?:l|lab)0*(\d+)$/);
-  var salaNum = alvo.match(/^sala(?:deaula)?0*(\d+)$/);
+  var alvo = chaveSala(chave);
+  var codigo = codigoSala(chave);
   for (var j = 0; j < D.salas.length; j++) {
     var s = D.salas[j];
-    if (s.codigo_porta && norm(s.codigo_porta).replace(/\s+/g, "") === alvo)
-      return s;
-    if (norm(s.nome).replace(/\s+/g, "") === alvo) return s;
-    if (
-      labNum &&
-      s.codigo_porta &&
-      norm(s.codigo_porta).replace(/\s+/g, "") === "l" + labNum[1]
-    )
-      return s;
-    if (salaNum && s.id === "sala_de_aula_" + salaNum[1]) return s;
+    if (s.codigo_porta && chaveSala(s.codigo_porta) === alvo) return s;
+    if (chaveSala(s.nome) === alvo) return s;
+    if (chaveSala(s.id) === alvo) return s;
+    if (codigo && codigosDoComodo(s).indexOf(codigo) >= 0) return s;
   }
   return null;
 }

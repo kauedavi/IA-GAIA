@@ -351,6 +351,46 @@ if (D.versao < 8) {
     localStorage.setItem("gaia_dados", JSON.stringify(D));
   } catch (e) {}
 }
+// 3.1: renomeia os cômodos do subsolo do auditório, move o Lab. de Instalações
+// Elétricas 2 para debaixo da escada, cria a DM Limpadora e o auditório vira
+// Centro de Conectividade. Sem isto, quem já abriu o app continuaria com o
+// mapa antigo guardado no localStorage.
+var MAP9 = {
+  labadefinir: "lab13",
+  labmetro2: "labinstel2",
+  labinstel: "labprojetos",
+  lab19: "lab14",
+};
+if (D.versao < 9) {
+  var EX9 = exemplo();
+  var mapearId9 = function (id) {
+    return MAP9[id] || id;
+  };
+  var idsMapa9 = {};
+  EX9.salas.forEach(function (s) {
+    idsMapa9[s.id] = 1;
+  });
+  var extras9 = D.salas.filter(function (s) {
+    return !MAP9[s.id] && !idsMapa9[s.id];
+  });
+  D.salas = EX9.salas.concat(extras9);
+  D.blocos = EX9.blocos;
+  D.rede = EX9.rede;
+  D.ruas = EX9.ruas;
+  D.cena = EX9.cena;
+  D.mapaFonte = EX9.mapaFonte;
+  D.mapaAproximado = EX9.mapaAproximado;
+  D.aulas.forEach(function (a) {
+    a.sala = mapearId9(a.sala);
+  });
+  (D.agenda || []).forEach(function (e) {
+    e.sala = mapearId9(e.sala);
+  });
+  D.versao = 9;
+  try {
+    localStorage.setItem("gaia_dados", JSON.stringify(D));
+  } catch (e) {}
+}
 var CFG;
 try {
   CFG = JSON.parse(lerLS("gaia_cfg", "{}")) || {};
@@ -365,6 +405,7 @@ if (CFG.navVoz === undefined) CFG.navVoz = false;
 if (CFG.som === undefined) CFG.som = false;
 if (CFG.de && !sala(CFG.de) && typeof MAP8 !== "undefined" && MAP8[CFG.de])
   CFG.de = MAP8[CFG.de];
+if (CFG.de && !sala(CFG.de) && MAP9[CFG.de]) CFG.de = MAP9[CFG.de];
 if (!CFG.de || !sala(CFG.de))
   CFG.de = sala("entrada")
     ? "entrada"

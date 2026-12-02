@@ -1063,9 +1063,11 @@ function acharSala(q) {
           ].indexOf(w) < 0
         );
       });
+    var codigos = codigosDoComodo(s);
     if (cod && nq.indexOf(" " + cod + " ") >= 0) pts += 18;
-    if (labMatch && cod === "l" + labMatch[1]) pts += 18;
-    if (salaMatch && s.id === "sala_de_aula_" + salaMatch[1]) pts += 18;
+    if (labMatch && codigos.indexOf("lab" + Number(labMatch[1])) >= 0) pts += 18;
+    if (salaMatch && codigos.indexOf("sala" + Number(salaMatch[1])) >= 0)
+      pts += 18;
     if (nq.indexOf(" " + nome + " ") >= 0) pts += 12;
     ws.forEach(function (w) {
       if (
@@ -1074,7 +1076,11 @@ function acharSala(q) {
       )
         pts += 2;
     });
-    if (num && (nome.indexOf(num[1]) >= 0 || cod === "l" + Number(num[1])))
+    if (
+      num &&
+      (nome.indexOf(num[1]) >= 0 ||
+        codigos.indexOf("lab" + Number(num[1])) >= 0)
+    )
       pts += 8;
     if (/\blab/.test(nq) && (s.tipo === "lab" || s.tipo === "laboratorio"))
       pts += 1;

@@ -2439,7 +2439,7 @@ function ondeEstou() {
       ],
     ],
     ["Pavimento superior", ["biblioteca", "sa1", "sa4"]],
-    ["Subsolo", ["lab17", "lab19"]],
+    ["Subsolo", ["lab17", "lab14"]],
   ];
   var h =
     '<p class="nota" style="margin:0 0 10px">Clique no lugar onde você está (ou no mais perto). Não sabe? Procure a placa com o nome ou o número na porta mais próxima, ou algo fácil de ver: a cantina, a quadra, uma escada.</p>';

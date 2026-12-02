@@ -219,13 +219,67 @@ export function getSalas() {
   return state.salas;
 }
 
+// Normaliza texto de sala: tira acentos, troca separadores por espaco,
+// unifica "laboratorio" -> "lab" e remove zeros a esquerda ("Lab.05" -> "lab 5").
 function normalizeSalaQuery(value) {
   return String(value || "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\blaboratorios?\b/g, "lab")
+    .replace(/\b0+(\d)/g, "$1")
+    .replace(/\s+/g, " ")
     .trim();
+}
+
+// Comparacao por frase inteira: " lab 13 " nao casa com " lab 1 ".
+function containsPhrase(haystack, needle) {
+  if (!haystack || !needle) return false;
+  return ` ${haystack} `.includes(` ${needle} `);
+}
+
+// Chave canonica de laboratorio: "LAB07", "lab 07", "Lab.7", "l7" -> "lab7".
+function labKey(value) {
+  const compact = normalizeSalaQuery(value).replace(/\s+/g, "");
+  const match = compact.match(/^(?:l|lab)0*(\d+)$/);
+  return match ? `lab${Number(match[1])}` : null;
+}
+
+// Chave canonica de sala de aula: "sala 04", "Sala de Aula 4", "sa4" -> "sala4".
+function salaKey(value) {
+  const compact = normalizeSalaQuery(value).replace(/\s+/g, "");
+  const match = compact.match(/^(?:sala(?:deaula)?|sa)0*(\d+)$/);
+  return match ? `sala${Number(match[1])}` : null;
+}
+
+// Todas as chaves canonicas de um comodo, vindas do id, nome, codigo de porta e apelidos.
+// Nenhum desses campos e alterado: as chaves existem so para comparacao.
+function salaKeys(sala) {
+  const keys = new Set();
+  const add = (value) => {
+    const lab = labKey(value);
+    if (lab) keys.add(lab);
+    const aula = salaKey(value);
+    if (aula) keys.add(aula);
+  };
+  add(sala.id);
+  add(sala.nome);
+  add(sala.codigo_porta);
+  if (Array.isArray(sala.apelidos)) sala.apelidos.forEach(add);
+  // Ids como "L9 (Laboratorio de Redes 1)" ou "lab17" carregam o codigo no inicio.
+  const prefix = normalizeSalaQuery(sala.id).match(/^(?:l|lab)\s*0*(\d+)\b/);
+  if (prefix) keys.add(`lab${Number(prefix[1])}`);
+  return keys;
+}
+
+function queryKeys(query) {
+  const keys = new Set();
+  const lab = labKey(query);
+  if (lab) keys.add(lab);
+  const aula = salaKey(query);
+  if (aula) keys.add(aula);
+  return keys;
 }
 
 function isExactSalaMatch(sala, query) {
@@ -238,10 +292,12 @@ function isExactSalaMatch(sala, query) {
   if (Array.isArray(sala.apelidos) && sala.apelidos.some((alias) => normalizeSalaQuery(alias) === query)) {
     return true;
   }
-  const compact = query.replace(/\s+/g, "");
-  const labCode = compact.match(/^(?:l|lab|laboratorio)0*(\d+)$/);
-  if (labCode && sala.codigo_porta && normalizeSalaQuery(sala.codigo_porta) === `l${labCode[1]}`) {
-    return true;
+  const wanted = queryKeys(query);
+  if (wanted.size) {
+    const keys = salaKeys(sala);
+    for (const key of wanted) {
+      if (keys.has(key)) return true;
+    }
   }
   return false;
 }
@@ -265,7 +321,7 @@ export function findSala(destino) {
   if (!query) return null;
   const spreadsheetMatch = state.salas.find((item) =>
     normalizeSalaQuery(item.id) === query ||
-    normalizeSalaQuery(item.nome).includes(query)
+    containsPhrase(normalizeSalaQuery(item.nome), query)
   );
   if (spreadsheetMatch) return spreadsheetMatch;
 
@@ -273,10 +329,10 @@ export function findSala(destino) {
   if (exactFallback) return exactFallback;
 
   return fallbackSalas.find((item) =>
-    normalizeSalaQuery(item.nome).includes(query) ||
+    containsPhrase(normalizeSalaQuery(item.nome), query) ||
     (Array.isArray(item.apelidos) && item.apelidos.some((alias) => {
       const normalizedAlias = normalizeSalaQuery(alias);
-      return normalizedAlias.length >= 4 && query.includes(normalizedAlias);
+      return normalizedAlias.length >= 4 && containsPhrase(query, normalizedAlias);
     }))
   ) || null;
 }

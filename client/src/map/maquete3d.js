@@ -44,8 +44,8 @@ function tipoIl(s){var id=s.id;
   if(id==="refeitorio")return "refeit";
   if(id==="cantina")return "cantina";
   if(id==="biblioteca"||id==="leitura")return "biblio";
-  if(id==="almox"||id==="saida_para_rampa")return "almox";
-  if(/^san/.test(id)||s.tipo==="sanitario")return "banh";
+  if(id==="deposito5"||id==="saida_para_rampa")return "almox";
+  if(/^(san|ban)/.test(id)||s.tipo==="sanitario")return "banh";
   if(/^vest/.test(id))return "vest";
   if(s.tipo==="sala"||s.tipo==="sala_de_aula")return "aula";
   if(s.tipo==="lab"||s.tipo==="laboratorio"||s.tipo==="oficina")return IL_INFO.test(id)?"info":"oficina";
@@ -99,8 +99,8 @@ function moveisDe(s){var key=s.r.join(",");if(s.__movK===key)return s.__mov;
   else if(t==="cantina"){b(X,Y,W,7,0,9,"balcao");b(X,Y+7,7,H-7,0,9,"balcao");b(X+W-9,Y+H-9,8,8,0,15,"pia");b(X+12,Y+H-12,10,8,0,6,"mesa")}
   else if(t==="audit"){var hp=Math.max(14,H*0.17);b(X,Y,W,hp,0,5,"palco");b(X+W*0.15,s.r[1]+T+1.2,W*0.7,1.2,5,24,"quadro");
     var mid=X+W/2;for(var y7=Y+hp+10;y7+5<=Y+H;y7+=11)for(var x7=X+3;x7+7<=X+W-2;x7+=9){if(Math.abs(x7+3.5-mid)<7)continue;b(x7,y7,7,5,0,4.5,"cadVm")}}
-  else if(t==="banh"){if(H>=16){for(var x8=X;x8+12<=X+W;x8+=12){b(x8,Y,1.2,13,0,10,"divisoria")}for(var x9=X+3;x9+8<=X+W;x9+=14)b(x9,Y+H-5,8,5,0,6,"pia")}
-    else b(X+2,Y,Math.min(10,W-2),Math.max(1,H),0,6,"pia")}
+  else if(t==="banh"){if(H>=16){for(var x8=X;x8+12<=X+W;x8+=12){b(x8,Y,1.2,13,0,10,"divisoria");b(x8+3.5,Y+1,5,2.5,0,5.5,"pia");b(x8+3.8,Y+3.5,4.4,4.5,0,3.2,"pia")}for(var x9=X+3;x9+8<=X+W;x9+=14)b(x9,Y+H-5,8,5,0,6,"pia")}
+    else{b(X+2,Y+1,5,2.5,0,5.5,"pia");b(X+2.3,Y+3.5,4.4,4.5,0,3.2,"pia")}}
   else if(t==="vest"){b(X,Y,W,5,0,13,"armario");if(H>24)b(X,Y+H-5,W,5,0,13,"armario");if(H>24)b(X+8,Y+H/2-2,Math.max(4,W-16),4,0,3.5,"madeira")}
   else if(t==="almox"){for(var y10=Y+2;y10+5<=Y+H;y10+=14)b(X+2,y10,W-4,5,0,14,"armCinza")}
   else if(t==="hall"){b(X+W*0.15,Y+H*0.28,W*0.7,7,0,8,"balcao");b(X+1,Y+1,6,6,0,9,"planta");b(X+W-7,Y+1,6,6,0,9,"planta");b(X+1,Y+H-7,6,6,0,9,"planta");

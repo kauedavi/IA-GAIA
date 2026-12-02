@@ -283,12 +283,68 @@
           "posicao_relativa": "Sequência após o L8."
         },
         {
-          "id": "L10_manufatura",
-          "nome_oficial": "LABORATÓRIO DE MANUFATURA INTEGRADA",
-          "codigo_porta": "L10",
+          "id": "lab01",
+          "nome_oficial": "LAB 01",
+          "codigo_porta": "LAB01",
           "tipo": "laboratorio",
           "corredor_id": "corredor_laboratorios_principal",
-          "posicao_relativa": "Sequência após o L9 (mencionado no vídeo como Laboratório de Manufatura)."
+          "posicao_relativa": "Primeiro laboratório da fileira superior, lado esquerdo (divisão do antigo Lab 01)."
+        },
+        {
+          "id": "lab02",
+          "nome_oficial": "LAB 02",
+          "codigo_porta": "LAB02",
+          "tipo": "laboratorio",
+          "corredor_id": "corredor_laboratorios_principal",
+          "posicao_relativa": "Segundo laboratório da fileira superior, continuação do LAB 01 (divisão do antigo Lab 01)."
+        },
+        {
+          "id": "lab03",
+          "nome_oficial": "LAB 03",
+          "codigo_porta": "LAB03",
+          "tipo": "laboratorio",
+          "corredor_id": "corredor_laboratorios_principal",
+          "posicao_relativa": "Sequência após o LAB 02 (antigo Lab 10 — Manufatura Integrada)."
+        },
+        {
+          "id": "lab04",
+          "nome_oficial": "LAB 04",
+          "codigo_porta": "LAB04",
+          "tipo": "laboratorio",
+          "corredor_id": "corredor_laboratorios_principal",
+          "posicao_relativa": "Sequência após o LAB 03 (antigo Lab. 3)."
+        },
+        {
+          "id": "lab05",
+          "nome_oficial": "LAB 05",
+          "codigo_porta": "LAB05",
+          "tipo": "laboratorio",
+          "corredor_id": "corredor_laboratorios_principal",
+          "posicao_relativa": "Sequência após o LAB 04 (antigo Lab. 4)."
+        },
+        {
+          "id": "lab06",
+          "nome_oficial": "LAB 06",
+          "codigo_porta": "LAB06",
+          "tipo": "laboratorio",
+          "corredor_id": "corredor_laboratorios_principal",
+          "posicao_relativa": "Sequência após o LAB 05 (antigo Lab. de Microprocessadores)."
+        },
+        {
+          "id": "lab07",
+          "nome_oficial": "LAB 07",
+          "codigo_porta": "LAB07",
+          "tipo": "laboratorio",
+          "corredor_id": "corredor_laboratorios_principal",
+          "posicao_relativa": "Sequência após o LAB 06 (antigo Laboratório de Software)."
+        },
+        {
+          "id": "lab08",
+          "nome_oficial": "LAB 08",
+          "codigo_porta": "LAB08",
+          "tipo": "laboratorio",
+          "corredor_id": "corredor_laboratorios_principal",
+          "posicao_relativa": "Último laboratório da fileira superior (antigo Laboratório de Metrologia)."
         },
         {
           "id": "L18_laboratorio_automacao_industrial",

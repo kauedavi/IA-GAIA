@@ -86,7 +86,7 @@ Variáveis suportadas:
 |---|---:|---|---|
 | `GEMINI_API_KEY` | Sim | - | Autentica as chamadas ao Google Gemini |
 | `GEMINI_MODEL` | Não | `gemini-3.8-flash` | Modelo principal |
-| `GEMINI_FALLBACK_MODEL` | Não | `gemini-3.7-flash` | Modelo usado após falhas do principal |
+| `GEMINI_FALLBACK_MODEL` | Não | `gemini-3.5-flash-lite` | Modelo usado após falhas do principal |
 | `PORT` | Não | `3000` | Porta HTTP da API |
 | `CLIENT_ORIGIN` | Não | - | Origens adicionais permitidas pelo CORS, separadas por vírgula |
 | `GAIA_SPREADSHEET_PATH` | Não | `server/src/data/gaia.xlsx` | Caminho da planilha de horários, salas e cursos |
@@ -102,7 +102,7 @@ PORT=3000
 CLIENT_ORIGIN=http://localhost:5500
 GEMINI_API_KEY=sua_chave
 GEMINI_MODEL=gemini-3.8-flash
-GEMINI_FALLBACK_MODEL=gemini-3.7-flash
+GEMINI_FALLBACK_MODEL=gemini-3.5-flash-lite
 GAIA_SPREADSHEET_PATH=C:\caminho\para\gaia.xlsx
 ```
 
@@ -403,7 +403,7 @@ Os logs registram hits, misses e duração do cache sem armazenar filtros ou res
 
 ### Deadline e fallback
 
-Uma chamada de chat tem limite máximo de 45 segundos, até quatro rodadas de ferramentas e até três tentativas por modelo. O cliente aguarda até 55 segundos antes de cancelar. Em falhas transitórias, o backend pode tentar o modelo fallback configurado em `GEMINI_FALLBACK_MODEL`.
+Uma chamada de chat tem limite máximo de 45 segundos, até quatro rodadas de ferramentas e até duas tentativas por modelo. O cliente aguarda até 55 segundos antes de cancelar, por isso `GEMINI_CHAT_DEADLINE_MS` deve ficar abaixo desse valor. Em falhas transitórias (503, 429, timeouts), o backend alterna imediatamente entre o modelo principal e o fallback configurado em `GEMINI_FALLBACK_MODEL` (principal → fallback → principal → fallback), aplicando backoff apenas ao repetir um modelo. Sem fallback configurado, o principal é tentado até três vezes.
 
 ## Testes
 

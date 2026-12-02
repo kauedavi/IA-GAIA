@@ -122,8 +122,9 @@ function renderAjustes() {
   $("ajEdicao").style.display =
     pf === "empresa" || pf === "visitante" ? "none" : "";
   $("ajDados").style.display = pf === "visitante" ? "none" : "";
-  $("btSair").textContent =
-    pf === "visitante" ? "Sair do modo visitante" : "Sair da conta";
+  $("btSair").innerHTML =
+    gaiaIcon("sair") +
+    (pf === "visitante" ? " Sair do modo visitante" : " Sair da conta");
   montarVozes();
 }
 function marcarAcessibilidade(id, value) {

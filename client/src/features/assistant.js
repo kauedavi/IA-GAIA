@@ -641,7 +641,7 @@ function interromperResposta() {
 
   if (pedido) {
     pedido.cancelado = true;
-    pedido.dg.remove();
+    if (pedido.dg.parentNode) pedido.dg.parentNode.remove();
     delete pendentes[id];
   }
   if (chatRequestController) chatRequestController.abort();
@@ -674,14 +674,29 @@ function addMsg(quem, texto, extra) {
     f.textContent = extra.fonte;
     d.appendChild(f);
   }
-  $("conversa").appendChild(d);
+  adicionarMensagemNaConversa(d, quem);
   $("conversa").scrollTop = 1e9;
   return d;
+}
+function adicionarMensagemNaConversa(node, quem) {
+  if (quem === "ia") {
+    var linha = document.createElement("div");
+    linha.className = "assistant-message";
+    var avatar = document.createElement("img");
+    avatar.className = "chat-avatar message-avatar";
+    avatar.src =
+      "src/img/Avatar%20de%20Rob%C3%B4%20Neon%20emblema%20circular.png";
+    avatar.alt = "";
+    linha.appendChild(avatar);
+    linha.appendChild(node);
+    node = linha;
+  }
+  $("conversa").appendChild(node);
 }
 function digitando() {
   var d = document.createElement("div");
   renderizarIndicador(d, "");
-  $("conversa").appendChild(d);
+  adicionarMensagemNaConversa(d, "ia");
   $("conversa").scrollTop = 1e9;
   return d;
 }
@@ -978,7 +993,7 @@ window.gaiaResposta = function (id, js) {
   var p = pendentes[id];
   if (!p) return;
   delete pendentes[id];
-  p.dg.remove();
+  if (p.dg.parentNode) p.dg.parentNode.remove();
   limparRequisicaoChat();
   var r;
   try {

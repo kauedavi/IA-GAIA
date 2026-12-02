@@ -1457,7 +1457,25 @@ nav button.on svg {
 .chat-home .msg.ia {
   background: var(--chat-red);
   border: 0;
+  border-radius: 0 16px 16px 16px;
   color: #fff;
+  font-size: 14px;
+  line-height: 1.35;
+  padding: 11px 14px;
+}
+
+.assistant-message {
+  align-self: flex-start;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  max-width: 86%;
+}
+
+.assistant-message .msg.ia {
+  max-width: calc(100% - 44px);
+  min-width: 0;
 }
 
 .chat-home .msg {
@@ -3956,6 +3974,10 @@ html {
   .chat-home .msg {
     max-width: 76%;
     font-size: 16px;
+  }
+
+  .assistant-message {
+    max-width: 76%;
   }
 
   .chat-input {

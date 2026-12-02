@@ -2426,7 +2426,7 @@ function ondeEstou() {
       [
         "hall",
         "secretaria",
-        "sanhall",
+        "sanfunc",
         "sanmasc",
         "refeitorio",
         "cantina",
@@ -2435,10 +2435,10 @@ function ondeEstou() {
         "areacoberta",
         "quadra",
         "saladocente",
-        "labmaq",
+        "L9 (Laboratório de Redes 1)",
       ],
     ],
-    ["Pavimento superior", ["leitura", "biblioteca", "saladesenho", "sa1"]],
+    ["Pavimento superior", ["biblioteca", "sa1", "sa4"]],
     ["Subsolo", ["lab17", "lab19"]],
   ];
   var h =

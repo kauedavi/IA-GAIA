@@ -55,10 +55,10 @@ if (D.versao < 4) {
       labauto: "labrobotica",
       labpneu: "labhidpneu",
       labinfo: "labsoftware",
-      s11: "sa1",
-      s12: "sa2",
-      s21: "sa3",
-      s22: "saladesenho",
+      s11: "sa4",
+      s12: "sa3",
+      s21: "sa2",
+      s22: "sa1",
     };
     var troca = function (id) {
       return MAP[id] || id;
@@ -181,13 +181,12 @@ if (D.versao < 6) {
     var ids = {};
     var DIC6 = [
       "biblioteca",
-      "leitura",
       "labei1",
       "labei2",
-      "saladesenho",
-      "sa3",
-      "sa2",
       "sa1",
+      "sa2",
+      "sa3",
+      "sa4",
       "hall",
     ];
     var novas = EX6.salas.map(function (n) {
@@ -228,9 +227,9 @@ if (D.versao < 7) {
     orientacao: "coordenacao_pedagogica",
     seguranca: "recepcao",
     saladocente: "sala_professores",
-    sanhall: "sanitarios_terreo",
+    sanfunc: "sanitarios_terreo",
     sanmasc: "sanitarios_terreo",
-    sanfem: "sanitarios_terreo",
+    banfem: "sanitarios_terreo",
     sanpne: "sanitarios_terreo",
     cantina: "refeitorio",
     recreacao: "area_de_convivencia",
@@ -305,7 +304,7 @@ if (D.versao < 8) {
     nucleo_tic: "diretoria",
     coordenacao_pedagogica: "coordtec",
     sala_professores: "saladocente",
-    sanitarios_terreo: "sanhall",
+    sanitarios_terreo: "sanfunc",
     area_de_convivencia: "areacoberta",
     quadra_poliesportiva: "quadra",
     sala_de_aula_1: "sa1",

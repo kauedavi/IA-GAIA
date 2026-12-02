@@ -882,6 +882,25 @@ nav button.on svg {
   color: var(--mapa-tx)
 }
 
+.mapa-tela select {
+  background: linear-gradient(180deg, #1b263b 0%, #0f172a 100%);
+  border: 1px solid #334155;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .08);
+  color-scheme: dark;
+}
+
+.mapa-tela select option {
+  background-color: #0f172a;
+  color: #ffffff;
+}
+
+.mapa-tela select option:checked,
+.mapa-tela select option:hover {
+  background-color: #1e3a5f;
+  color: #ffffff;
+}
+
 .mapa-tela input::placeholder {
   color: #9aa0a6
 }

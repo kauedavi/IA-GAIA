@@ -15,7 +15,7 @@
     <section id="tLogin" class="tela on" aria-hidden="false">
       <div class="login-topo">
         <img class="login-senai-logo"
-          src="src/img/senai.svg"
+          src="src/img/senai.png"
           alt="SENAI" />
         <div class="marca">G.<b>A.</b>I.A.</div>
       </div>
@@ -29,16 +29,16 @@
       </div>
       <div class="login-acoes">
         <button id="btLoginSenai" class="login-acao login-acao-principal" type="button">
-          <svg class="login-acao-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="M10 17l5-5-5-5"/><path d="M15 12H3"/></svg>
+          <span class="gaia-icon login-acao-icone" style="--gaia-icon:url(src/img/icons/login.svg)" aria-hidden="true"></span>
           ENTRAR
         </button>
         <div class="login-ou"><span></span><b>OU</b><span></span></div>
         <button id="btCriarInicial" class="login-acao login-acao-contorno" type="button">
-          <svg class="login-acao-icone" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M19 8v6M16 11h6"/></svg>
+          <span class="gaia-icon login-acao-icone" style="--gaia-icon:url(src/img/icons/person_add.svg)" aria-hidden="true"></span>
           CADASTRAR-SE
         </button>
         <button id="btVisitanteInicial" class="login-acao login-acao-visitante" type="button">
-          <span aria-hidden="true">→</span>
+          <span class="gaia-icon login-acao-icone" style="--gaia-icon:url(src/img/icons/login.svg)" aria-hidden="true"></span>
           ENTRAR COMO VISITANTE
         </button>
       </div>
@@ -46,7 +46,7 @@
       <footer class="login-rodape">GAIA v1.0 | © 2026 SENAI</footer>
 
       <div id="cartaoLogin" class="card login-form-card" hidden>
-        <button id="btVoltarLogin" class="login-voltar" type="button">← Voltar</button>
+        <button id="btVoltarLogin" class="login-voltar" type="button"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/arrow_back.svg)" aria-hidden="true"></span> Voltar</button>
         <div id="perfis" class="perfis">
           <button class="perfil on" data-p="aluno" type="button">Aluno</button>
           <button class="perfil" data-p="professor" type="button">Professor</button>
@@ -66,7 +66,7 @@
     <section id="tInicio" class="tela inicio-tela" aria-hidden="true">
       <div class="inicio-titulo-menu">Início</div>
       <button id="btInicioAjustes" class="inicio-ajustes" type="button"
-        aria-label="Abrir configurações">⚙</button>
+        aria-label="Abrir configurações"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/settings.svg)" aria-hidden="true"></span></button>
       <div class="inicio-boas-vindas">
         <span class="inicio-marca">G.A.I.A</span>
         <h1>Como podemos ajudar?</h1>
@@ -91,19 +91,19 @@
         <h2 id="tituloOutrasOpcoes">Outras opções</h2>
         <div class="inicio-grade">
           <button class="inicio-card" type="button" data-inicio="tHorarios">
-            <span class="inicio-card-icone" aria-hidden="true">▣</span>
+            <span class="inicio-card-icone" aria-hidden="true"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/calendar_month.svg)"></span></span>
             <span><b>Consultar horários</b><small>Veja sua grade de aulas</small></span>
           </button>
           <button class="inicio-card" type="button" data-inicio="tAgenda">
-            <span class="inicio-card-icone" aria-hidden="true">☷</span>
+            <span class="inicio-card-icone" aria-hidden="true"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/event.svg)"></span></span>
             <span><b>Agenda institucional</b><small>Confira avisos e eventos</small></span>
           </button>
           <button class="inicio-card" type="button" data-inicio="tCursos">
-            <span class="inicio-card-icone" aria-hidden="true">▤</span>
+            <span class="inicio-card-icone" aria-hidden="true"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/school.svg)"></span></span>
             <span><b>Acessar cursos</b><small>Veja as opções da unidade</small></span>
           </button>
           <button class="inicio-card" type="button" data-inicio="tUnidade">
-            <span class="inicio-card-icone" aria-hidden="true">⌂</span>
+            <span class="inicio-card-icone" aria-hidden="true"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/location_city.svg)"></span></span>
             <span><b>Sobre a unidade</b><small>Endereço, contato e informações</small></span>
           </button>
         </div>
@@ -113,7 +113,7 @@
     <section id="tGaia" class="tela chat-home" aria-hidden="true">
       <header class="chat-header">
         <img class="senai-logo"
-          src="src/img/senai.svg"
+          src="src/img/senai.png"
           alt="SENAI São Paulo" />
         <div class="chat-brand">
           <strong>G.A.I.A</strong>
@@ -126,6 +126,8 @@
       </header>
 
       <div class="chat-content">
+        <div id="sugestoes" class="chat-quick-actions"></div>
+        <div class="chat-divider" aria-hidden="true"></div>
         <div class="welcome-message">
           <img class="chat-avatar message-avatar" src="src/img/Avatar%20de%20Rob%C3%B4%20Neon%20emblema%20circular.png"
             alt="" />
@@ -137,7 +139,6 @@
         </div>
 
         <div id="cxAgora" class="chat-now"></div>
-        <div id="sugestoes" class="chat-quick-actions"></div>
         <div id="conversa" class="conversa" aria-live="polite" aria-label="Conversa com G.A.I.A."></div>
         <div class="chat-brand-footer">
           <img class="chat-avatar footer-avatar" src="src/img/Robô Mascote Neon S.png" alt="" />
@@ -146,9 +147,9 @@
       </div>
 
       <div class="entradaLinha chat-input">
-        <button id="btMic" class="voice-button" type="button" aria-label="Falar">♩</button>
         <input id="entrada" autocomplete="off" placeholder="Digite uma pergunta para G.A.I.A..." />
-        <button id="btEnviar" class="send-button" type="button" aria-label="Enviar mensagem">➤</button>
+        <button id="btMic" class="voice-button" type="button" aria-label="Falar"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/mic.svg)" aria-hidden="true"></span></button>
+        <button id="btEnviar" class="send-button" type="button" aria-label="Enviar mensagem"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/send.svg)" aria-hidden="true"></span></button>
       </div>
 
       <div class="legacy-3d" aria-hidden="true">
@@ -162,19 +163,19 @@
         <div>
           <h2>Mapa</h2>
           <p class="mapa-subtitulo">Encontre salas e lugares da unidade</p>
-        </div><span class="esp"></span><button id="btOnde" class="mapa-onde" type="button">📍 Onde estou?</button>
+        </div><span class="esp"></span><button id="btOnde" class="mapa-onde" type="button"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/my_location.svg)" aria-hidden="true"></span> Onde estou?</button>
       </div>
       <div id="avisoPick" class="nota" style="display:none"></div>
       <div class="mapa-seletores">
         <div class="mapa-seletor">
           <label class="mapa-label" for="selDe">Sua localização atual</label>
-          <div class="mapa-input mapa-localizacao"><span aria-hidden="true">●</span><select id="selDe"
+          <div class="mapa-input mapa-localizacao"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/my_location.svg)" aria-hidden="true"></span><select id="selDe"
               aria-label="Sua localização atual"></select></div>
           <span id="origemTx" class="mapa-ajuda"></span>
         </div>
         <div class="mapa-seletor">
           <label class="mapa-label" for="buscaSala">Escolha o destino</label>
-          <div class="mapa-input"><input id="buscaSala" type="search" autocomplete="off"
+          <div class="mapa-input"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/search.svg)" aria-hidden="true"></span><input id="buscaSala" type="search" autocomplete="off"
               placeholder="Ex.: Laboratório 7, Refeitório, Biblioteca" /></div>
           <div id="resBusca"></div>
         </div>
@@ -195,16 +196,18 @@
           <button id="nvCancelar" type="button">Encerrar navegação</button>
         </div>
         <div id="andarControles" class="andar-controles" aria-label="Controles de pavimento"><button id="andarSubir"
-            type="button" aria-label="Subir um andar">⌃</button><button id="andarDescer" type="button"
-            aria-label="Descer um andar">⌄</button><button id="btTodosAndares" type="button"
-            aria-label="Ver todos os andares" aria-pressed="false"><span class="icone-olho"
+            type="button" aria-label="Subir um andar"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/arrow_drop_up.svg)" aria-hidden="true"></span></button><button id="andarDescer" type="button"
+            aria-label="Descer um andar"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/arrow_drop_down.svg)" aria-hidden="true"></span></button><button id="btTodosAndares" type="button"
+            aria-label="Ver todos os andares" aria-pressed="false"><span class="gaia-icon visibilidade-on"
+              style="--gaia-icon:url(src/img/icons/visibility.svg)" aria-hidden="true"></span><span
+              class="gaia-icon visibilidade-off" style="--gaia-icon:url(src/img/icons/visibility_off.svg)"
               aria-hidden="true"></span></button></div>
       </div>
       <div id="andares" hidden></div>
       <div id="pilAndar" class="pilula" aria-hidden="true"></div>
       <div id="rota"></div>
       <div id="dica3d" class="nota"></div>
-      <button id="btNavBase" class="mapa-iniciar" type="button">Iniciar navegação</button>
+      <button id="btNavBase" class="mapa-iniciar" type="button"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/navigation.svg)" aria-hidden="true"></span> Iniciar navegação</button>
     </section>
 
     <section id="tHorarios" class="tela">
@@ -245,7 +248,7 @@
         <h2>Configurações</h2>
       </div>
       <div id="cartaoConta"></div>
-      <h3>Acessibilidade</h3>
+      <h3><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/accessible.svg)" aria-hidden="true"></span> Acessibilidade</h3>
       <div class="card configuracao-secao acessibilidade-secao">
         <div class="campo">
           <span id="rotTamanhoTexto" class="rotuloCampo">Tamanho do texto</span>
@@ -283,12 +286,12 @@
         <label>SENAI <input id="aUnidade" /></label>
       </div>
       <div class="card configuracao-secao">
-        <h3>Aparência</h3>
+        <h3><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/contrast.svg)" aria-hidden="true"></span> Aparência</h3>
         <p class="nota">Escolha como o G.A.I.A. será exibido.</p>
         <button id="swTema" class="botao sec configuracao-toggle" type="button"></button>
       </div>
       <div class="card configuracao-secao">
-        <h3>Voz</h3>
+        <h3><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/record_voice_over.svg)" aria-hidden="true"></span> Voz</h3>
         <p class="nota">Escolha uma voz disponível no seu dispositivo e teste antes de usar.</p>
         <label for="aVoz">Voz para leitura</label>
         <select id="aVoz"></select>
@@ -319,7 +322,7 @@
       <div id="versao" class="nota"></div>
     </section>
 
-    <button id="fab" class="fab" type="button">+</button>
+    <button id="fab" class="fab" type="button" aria-label="Adicionar"><span class="gaia-icon" style="--gaia-icon:url(src/img/icons/add.svg)" aria-hidden="true"></span></button>
     <nav id="nav"></nav>
   </main>
   <div id="veu"></div>

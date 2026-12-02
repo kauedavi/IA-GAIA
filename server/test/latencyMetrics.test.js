@@ -1,19 +1,23 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { after, before, test, beforeEach } from "node:test";
 import { summarizeLatencyRecords } from "../src/observability/latencySummary.js";
 
 process.env.GEMINI_API_KEY = "test-gemini-api-key";
 process.env.GEMINI_MODEL = "test-primary-model";
 process.env.GEMINI_FALLBACK_MODEL = "test-fallback-model";
 
-const [{ app }, { gemini }, { toolHandlers }] = await Promise.all([
+const [{ app }, { gemini }, { toolHandlers }, { resetGeminiModelHealth }] = await Promise.all([
   import("../app.js"),
   import("../src/config/gemini.js"),
   import("../src/agent/tools/index.js"),
+  import("../src/services/chatService.js"),
 ]);
 
 let server;
 let apiUrl;
+
+// O cooldown dos modelos (circuit breaker) é global ao processo.
+beforeEach(() => resetGeminiModelHealth());
 
 before(async () => {
   server = app.listen(0);
@@ -98,17 +102,18 @@ test("logs chat latency without sensitive content and summarizes latency percent
   assert.equal(metrics[0].gemini_retries, 2);
   assert.equal(metrics[0].gemini_failures, 3);
   assert.equal(metrics[0].models_used.length, 2);
-  assert.equal(metrics[0].selected_model, "test-primary-model");
+  // A rodada 2 pula o principal (ainda em cooldown) e vai direto ao fallback.
+  assert.equal(metrics[0].selected_model, "test-fallback-model");
   assert.equal(metrics[0].fallback_attempted, true);
   assert.equal(metrics[0].fallback_used, true);
   assert.deepEqual(
     metrics[0].gemini_calls.map(({ model, round, outcome }) => [model, round, outcome]),
     [
       ["test-primary-model", 1, "failure"],
-      ["test-primary-model", 1, "failure"],
+      ["test-fallback-model", 1, "failure"],
       ["test-primary-model", 1, "failure"],
       ["test-fallback-model", 1, "success"],
-      ["test-primary-model", 2, "success"],
+      ["test-fallback-model", 2, "success"],
     ]
   );
   assert.deepEqual(metrics[0].tools_called, ["consultar_rota"]);
@@ -169,9 +174,11 @@ test("separates Gemini retry backoff from provider-call duration", async () => {
   const logLines = [];
   let generateCalls = 0;
 
-  gemini.models.generateContent = async () => {
+  const requestedModels = [];
+  gemini.models.generateContent = async (request) => {
     generateCalls += 1;
-    if (generateCalls === 1) {
+    requestedModels.push(request.model);
+    if (generateCalls <= 2) {
       throw Object.assign(new Error("temporary provider error"), { status: 503 });
     }
     return { text: "Resposta após retry" };
@@ -193,12 +200,21 @@ test("separates Gemini retry backoff from provider-call duration", async () => {
 
   const metrics = JSON.parse(logLines[0]);
   assert.equal(metrics.service_activity, "active");
-  assert.equal(metrics.gemini_attempts, 2);
+  // 503 no principal → troca imediata para o fallback (sem espera);
+  // backoff só ao voltar para o principal.
+  assert.deepEqual(requestedModels, [
+    "test-primary-model",
+    "test-fallback-model",
+    "test-primary-model",
+  ]);
+  assert.equal(metrics.gemini_attempts, 3);
   assert.equal(metrics.gemini_retries, 1);
-  assert.equal(metrics.gemini_failures, 1);
-  assert.equal(metrics.gemini_retry_delay_ms, 1000);
+  assert.equal(metrics.gemini_failures, 2);
+  // Espera o cooldown de 2s do principal (503) antes de tentá-lo de novo.
+  assert.ok(metrics.gemini_retry_delay_ms >= 1500 && metrics.gemini_retry_delay_ms <= 2000);
   assert.equal(metrics.gemini_calls[0].status, 503);
-  assert.equal(metrics.gemini_calls[1].outcome, "success");
+  assert.equal(metrics.gemini_calls[1].status, 503);
+  assert.equal(metrics.gemini_calls[2].outcome, "success");
   assert.ok(metrics.duration_ms - metrics.gemini_duration_ms >= 900);
   assert.ok(!JSON.stringify(metrics).includes("RETRY_PROMPT_MUST_NOT_BE_LOGGED"));
 });
@@ -248,7 +264,7 @@ test("does not retry or use fallback for permanent Gemini validation errors", as
   assert.equal(metrics.logical_result, "failure");
   assert.equal(metrics.fallback_attempted, false);
   assert.equal(metrics.fallback_used, false);
-  assert.ok(requestOptions.timeout > 0 && requestOptions.timeout <= 25_000);
+  assert.ok(requestOptions.timeout > 0 && requestOptions.timeout <= 90_000);
   assert.deepEqual(requestOptions.retryOptions, { attempts: 1 });
   assert.ok(!JSON.stringify(metrics).includes("VALIDATION_PROMPT_MUST_NOT_BE_LOGGED"));
 });
@@ -284,7 +300,9 @@ test("counts provider timeouts once per Gemini call and once as a logical reques
   }
 
   const metrics = logLines.map((line) => JSON.parse(line)).find((line) => line.event === "api_latency");
-  assert.equal(generateCalls, 6);
+  // Principal (AbortError) → fallback (timeout, cooldown 15s) → principal (timeout).
+  // O fallback não é repetido: seu cooldown é maior que a espera máxima.
+  assert.equal(generateCalls, 3);
   assert.equal(metrics.http_status, 500);
   assert.equal(metrics.logical_result, "failure");
   assert.equal(metrics.error_category, "gemini_timeout");
@@ -299,6 +317,90 @@ test("counts provider timeouts once per Gemini call and once as a logical reques
   assert.ok(!JSON.stringify(metrics).includes("provider timeout with private details"));
   assert.ok(!JSON.stringify(metrics).includes("TIMEOUT_PROMPT_MUST_NOT_BE_LOGGED"));
   assert.equal(summarizeLatencyRecords([metrics]).overall.errors, 1);
+});
+
+function createRateLimitError(retryDelay = "37s") {
+  return Object.assign(
+    new Error(JSON.stringify({
+      error: {
+        code: 429,
+        status: "RESOURCE_EXHAUSTED",
+        details: [{ "@type": "type.googleapis.com/google.rpc.RetryInfo", retryDelay }],
+      },
+    })),
+    { status: 429 }
+  );
+}
+
+async function postChat(message) {
+  return fetch(apiUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message }),
+  });
+}
+
+test("skips a rate-limited model on later requests and caps each attempt timeout", async () => {
+  const originalGenerateContent = gemini.models.generateContent;
+  const originalLog = console.log;
+  const requests = [];
+
+  gemini.models.generateContent = async (request) => {
+    requests.push({ model: request.model, timeout: request.config.httpOptions.timeout });
+    if (request.model === "test-primary-model") throw createRateLimitError();
+    return { text: "Resposta do fallback" };
+  };
+  console.log = () => {};
+
+  try {
+    for (const message of ["primeira pergunta", "segunda pergunta"]) {
+      const response = await postChat(message);
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).data.message, "Resposta do fallback");
+    }
+  } finally {
+    console.log = originalLog;
+    gemini.models.generateContent = originalGenerateContent;
+  }
+
+  // A 2ª requisição não gasta cota no principal: ele está em cooldown (retryDelay 37s).
+  assert.deepEqual(requests.map(({ model }) => model), [
+    "test-primary-model",
+    "test-fallback-model",
+    "test-fallback-model",
+  ]);
+  assert.ok(requests.every(({ timeout }) => timeout <= 20_000));
+});
+
+test("fails fast with 429 when every model is rate limited", async () => {
+  const originalGenerateContent = gemini.models.generateContent;
+  const originalLog = console.log;
+  const originalError = console.error;
+  let generateCalls = 0;
+
+  gemini.models.generateContent = async () => {
+    generateCalls += 1;
+    throw createRateLimitError();
+  };
+  console.log = () => {};
+  console.error = () => {};
+
+  try {
+    const startedAt = Date.now();
+    const first = await postChat("pergunta com cota esgotada");
+    assert.equal(first.status, 429);
+    assert.ok(Date.now() - startedAt < 2_000);
+
+    // Com todos os modelos em cooldown, nem chama o Gemini.
+    const second = await postChat("outra pergunta");
+    assert.equal(second.status, 429);
+  } finally {
+    console.log = originalLog;
+    console.error = originalError;
+    gemini.models.generateContent = originalGenerateContent;
+  }
+
+  assert.equal(generateCalls, 2);
 });
 
 test("summarizes logical failures, HTTP errors, cancellations, and legacy records", () => {

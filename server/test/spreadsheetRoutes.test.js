@@ -16,30 +16,14 @@ before(async () => {
 });
 
 after(async () => {
-  delete process.env.GAIA_ADMIN_TOKEN;
   if (server) await new Promise((resolve) => server.close(resolve));
 });
 
-test("bloqueia envio e recarga da planilha quando GAIA_ADMIN_TOKEN não está configurado", async () => {
-  delete process.env.GAIA_ADMIN_TOKEN;
-  const response = await fetch(`${baseUrl}/api/planilha/recarregar`, { method: "POST" });
-  assert.equal(response.status, 403);
+test("upload e recarga da planilha não são expostos pela API", async () => {
+  const reload = await fetch(`${baseUrl}/api/planilha/recarregar`, { method: "POST" });
+  assert.equal(reload.status, 404);
   const upload = await fetch(`${baseUrl}/api/planilha/upload`, { method: "POST" });
-  assert.equal(upload.status, 403);
-});
-
-test("recusa token errado e aceita o token configurado", async () => {
-  process.env.GAIA_ADMIN_TOKEN = "segredo-de-teste";
-  const wrong = await fetch(`${baseUrl}/api/planilha/recarregar`, {
-    method: "POST",
-    headers: { Authorization: "Bearer outro" },
-  });
-  assert.equal(wrong.status, 401);
-  const right = await fetch(`${baseUrl}/api/planilha/recarregar`, {
-    method: "POST",
-    headers: { Authorization: "Bearer segredo-de-teste" },
-  });
-  assert.equal(right.status, 200);
+  assert.equal(upload.status, 404);
 });
 
 test("consulta de status continua pública", async () => {

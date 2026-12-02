@@ -326,7 +326,38 @@ h3 {
   margin-top: 6px
 }
 
-.digitando span {
+.digitando {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px
+}
+
+.digitando-status {
+  color: var(--tx2);
+  font-size: 13px;
+  text-align: left;
+  animation: etapaEntrar 220ms ease both
+}
+
+.digitando-pontos {
+  display: inline-flex;
+  align-items: center
+}
+
+@keyframes etapaEntrar {
+  from {
+    opacity: 0;
+    transform: translateY(3px)
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0)
+  }
+}
+
+.digitando-pontos span {
   display: inline-block;
   width: 6px;
   height: 6px;
@@ -336,11 +367,11 @@ h3 {
   animation: pul 1s infinite
 }
 
-.digitando span:nth-child(2) {
+.digitando-pontos span:nth-child(2) {
   animation-delay: .15s
 }
 
-.digitando span:nth-child(3) {
+.digitando-pontos span:nth-child(3) {
   animation-delay: .3s
 }
 
@@ -444,6 +475,28 @@ svg.i {
   stroke-linejoin: round
 }
 
+.gaia-icon {
+  display: inline-block;
+  width: 1.35em;
+  height: 1.35em;
+  flex: 0 0 auto;
+  background-color: currentColor;
+  mask-image: var(--gaia-icon);
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-image: var(--gaia-icon);
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+.gaia-icon.i,
+nav .nav-icon {
+  width: 22px;
+  height: 22px;
+}
+
 /* navegação */
 nav {
   position: fixed;
@@ -528,6 +581,11 @@ nav button.on svg {
   transform: rotate(8deg) scale(1.04);
   border-color: var(--pri);
   background: var(--card2);
+}
+
+.inicio-ajustes > .gaia-icon {
+  width: 22px;
+  height: 22px;
 }
 
 .inicio-boas-vindas {
@@ -646,6 +704,11 @@ nav button.on svg {
   font-size: 20px;
 }
 
+.inicio-aviso-icone > .gaia-icon {
+  width: 20px;
+  height: 20px;
+}
+
 .inicio-aviso b,
 .inicio-aviso small {
   display: block;
@@ -705,6 +768,11 @@ nav button.on svg {
   place-items: center;
   font-size: 26px;
   flex: 0 0 auto;
+}
+
+.inicio-card-icone > .gaia-icon {
+  width: 24px;
+  height: 24px;
 }
 
 .inicio-card b,
@@ -1356,6 +1424,15 @@ nav button.on svg {
   padding: 0;
 }
 
+.chat-divider {
+  width: 100%;
+  max-width: 640px;
+  height: 1px;
+  margin: 14px auto 18px;
+  background: linear-gradient(90deg, transparent, var(--chat-red) 18%, var(--chat-red) 82%, transparent);
+  opacity: .35;
+}
+
 .chat-quick-actions .chip {
   display: flex;
   align-items: center;
@@ -1380,8 +1457,8 @@ nav button.on svg {
 }
 
 .quick-icon {
-  font-size: 18px;
-  line-height: 1;
+  width: 20px;
+  height: 20px;
 }
 
 .chat-home #conversa {
@@ -1392,14 +1469,32 @@ nav button.on svg {
 }
 
 .chat-home .msg.eu {
-  background: var(--chat-red);
+  background: #242424;
   color: #fff;
 }
 
 .chat-home .msg.ia {
-  background: #f1f1f1;
+  background: var(--chat-red);
   border: 0;
-  color: var(--chat-ink);
+  border-radius: 0 16px 16px 16px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.35;
+  padding: 11px 14px;
+}
+
+.assistant-message {
+  align-self: flex-start;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  max-width: 86%;
+}
+
+.assistant-message .msg.ia {
+  max-width: calc(100% - 44px);
+  min-width: 0;
 }
 
 .chat-home .msg {
@@ -1437,6 +1532,7 @@ nav button.on svg {
 }
 
 .chat-input input {
+  flex: 1;
   min-width: 0;
   border: 1px solid #dedede;
   border-radius: 999px;
@@ -1488,6 +1584,11 @@ nav button.on svg {
 .voice-button.gravando {
   background: #ef5960;
   color: #fff;
+}
+
+.chat-input .gaia-icon {
+  width: 20px;
+  height: 20px;
 }
 
 .legacy-3d {
@@ -1778,6 +1879,11 @@ nav button.on svg {
     box-shadow: 0 2px 6px rgba(0, 0, 0, .12)
   }
 
+  .andar-controles button > .gaia-icon {
+    width: 24px;
+    height: 24px;
+  }
+
   .andar-controles button:last-child {
     position: static;
     margin-top: auto;
@@ -1785,23 +1891,21 @@ nav button.on svg {
     font-size: 25px
   }
 
-  .icone-olho {
-    display: block;
-    width: 23px;
-    height: 14px;
-    margin: auto;
-    border: 3px solid currentColor;
-    border-radius: 50% / 65%
+  #btTodosAndares > .gaia-icon {
+    width: 24px;
+    height: 24px;
   }
 
-  .icone-olho:after {
-    content: "";
-    display: block;
-    width: 6px;
-    height: 6px;
-    margin: 1px auto;
-    border-radius: 50%;
-    background: currentColor
+  #btTodosAndares > .visibilidade-on {
+    display: none;
+  }
+
+  #btTodosAndares.on > .visibilidade-on {
+    display: inline-block;
+  }
+
+  #btTodosAndares.on > .visibilidade-off {
+    display: none;
   }
 
   .andar-controles button.on {
@@ -1863,6 +1967,20 @@ nav button.on svg {
   color: #fff;
   font-size: 16px;
   box-shadow: 0 2px 4px rgba(0, 0, 0, .1)
+}
+
+.mapa-onde > .gaia-icon,
+.mapa-iniciar > .gaia-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+}
+
+.mapa-input > .gaia-icon {
+  width: 18px;
+  height: 18px;
+  margin-left: 8px;
+  padding-left: 0;
 }
 
   .mapa-iniciar:active {
@@ -2445,6 +2563,13 @@ nav button {
   vertical-align: -6px
 }
 
+#tAjustes h3 > .gaia-icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  vertical-align: -4px;
+}
+
 .login-acao-principal {
   border: 1px solid var(--login-red);
   background: var(--login-red);
@@ -2825,6 +2950,10 @@ nav button {
     right: calc(50% - 320px)
   }
 
+  #tLogin {
+    width: auto
+  }
+
   #app,
   #tLogin {
     background: var(--bg);
@@ -2919,7 +3048,7 @@ nav button {
   width: 42px;
   height: 28px;
   margin-left: auto;
-  background: url("src/img/senai.svg") center / contain no-repeat;
+  background: url("src/img/senai.png") center / contain no-repeat;
 }
 
 #tHorarios .card,
@@ -3436,11 +3565,6 @@ html {
   border-color: var(--linha);
 }
 
-:root:not([data-tema="claro"]) .chat-home .msg.ia {
-  background: var(--card2);
-  color: var(--chat-ink);
-}
-
 :root:not([data-tema="claro"]) .chat-input input {
   background: var(--bg2);
   border-color: var(--linha);
@@ -3508,6 +3632,15 @@ html {
 
 :root:not([data-tema="claro"]) .mapa-tela .mapa-input input,
 :root:not([data-tema="claro"]) .mapa-tela .mapa-input select {
+  color: var(--mapa-tx);
+}
+
+:root:not([data-tema="claro"]) .mapa-tela .mapa-input select {
+  color-scheme: dark;
+}
+
+:root:not([data-tema="claro"]) .mapa-tela .mapa-input select option {
+  background-color: var(--mapa-bg2);
   color: var(--mapa-tx);
 }
 
@@ -3677,8 +3810,231 @@ html {
 :root[data-contraste="alto"] .chip.on,
 :root[data-contraste="alto"] .chat-quick-actions .chip, :root[data-contraste="alto"] .chat-quick-actions .chip > span,
 :root[data-contraste="alto"] .assistant-bubble,
+:root[data-contraste="alto"] .chat-home .msg.ia,
 :root[data-contraste="alto"] .conta .avatar,
 :root[data-contraste="alto"] .send-button,
 :root[data-contraste="alto"] #bt2D.on, :root[data-contraste="alto"] #bt3D.on,
 :root[data-contraste="alto"] .andar-controles button.on,
 :root[data-contraste="alto"] #nvProx { color: var(--sobre-pri) !important; }
+:root[data-contraste="alto"] .chat-divider { opacity: 1; }
+
+/* Responsividade para tablets e telas maiores; os estilos mobile seguem como base. */
+@media (min-width: 768px) {
+  #app,
+  #tLogin,
+  #folha {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: 960px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  #app,
+  #tLogin {
+    border-left: 1px solid var(--linha);
+    border-right: 1px solid var(--linha);
+    box-shadow: 0 0 60px rgba(0, 0, 0, .25);
+  }
+
+  nav {
+    left: 0;
+    right: 0;
+    max-width: 960px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .tela:not(#tGaia):not(#tLogin):not(.mapa-tela) {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  .inicio-titulo-menu,
+  .inicio-boas-vindas,
+  .inicio-destaques,
+  .inicio-grade,
+  .inicio-secao {
+    max-width: 100%;
+  }
+
+  .inicio-destaques {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .inicio-avisos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .inicio-boas-vindas h1 {
+    font-size: 28px;
+  }
+
+  .chat-header {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  .chat-content {
+    padding: 24px 28px 16px;
+  }
+
+  .welcome-message,
+  .chat-divider,
+  .chat-quick-actions,
+  .chat-home #conversa {
+    max-width: 760px;
+  }
+
+  .chat-input {
+    padding-left: 28px;
+    padding-right: 28px;
+  }
+
+  .mapa-tela {
+    padding: 16px 24px calc(80px + env(safe-area-inset-bottom));
+  }
+
+  .mapa-topo h2 {
+    font-size: 22px;
+  }
+
+  .mapa-label {
+    font-size: 14px;
+  }
+
+  #mapaCx {
+    min-height: 320px;
+  }
+
+  .mapa-iniciar {
+    max-width: 480px;
+    align-self: center;
+  }
+
+  #tLogin > * {
+    max-width: 440px;
+  }
+
+  nav {
+    height: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  nav button {
+    min-width: 76px;
+    padding: 8px 14px;
+  }
+
+  .fab {
+    right: max(20px, calc(50% - 460px));
+  }
+}
+
+@media (min-width: 1024px) {
+  #app,
+  #tLogin {
+    max-width: 1280px;
+  }
+
+  #folha {
+    max-width: 1000px;
+  }
+
+  nav {
+    max-width: 1280px;
+  }
+
+  .tela:not(#tGaia):not(#tLogin):not(.mapa-tela) {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+
+  .inicio-titulo-menu,
+  .inicio-boas-vindas,
+  .inicio-destaques,
+  .inicio-grade,
+  .inicio-secao {
+    max-width: 1120px;
+  }
+
+  .inicio-grade {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .inicio-secao h2 {
+    font-size: 20px;
+  }
+
+  .inicio-boas-vindas h1 {
+    font-size: 32px;
+  }
+
+  .chat-header {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+
+  .chat-content {
+    padding: 32px 40px 20px;
+  }
+
+  .welcome-message,
+  .chat-divider,
+  .chat-quick-actions,
+  .chat-home #conversa {
+    max-width: 960px;
+  }
+
+  .chat-quick-actions {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .chat-home .msg {
+    max-width: 76%;
+    font-size: 16px;
+  }
+
+  .assistant-message {
+    max-width: 76%;
+  }
+
+  .chat-input {
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+
+  .mapa-tela {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+
+  .mapa-seletores {
+    gap: 16px;
+  }
+
+  .mapa-seletor {
+    padding: 14px 16px;
+  }
+
+  .mapa-area {
+    margin-top: 4px;
+  }
+
+  .mapa-iniciar {
+    min-height: 48px;
+  }
+
+  #tLogin > * {
+    max-width: 480px;
+  }
+
+  nav button {
+    min-width: 88px;
+    font-size: 13px;
+  }
+
+  .fab {
+    right: max(20px, calc(50% - 620px));
+  }
+}

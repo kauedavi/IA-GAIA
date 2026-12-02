@@ -959,7 +959,7 @@ function exemplo() {
         escadaAudN_s: [75, 700, "escada do subsolo (norte)", -1],
         sd: [222, 700, "corredor do subsolo", -1],
         se: [222, 890, "corredor do subsolo", -1],
-        sa: [264, 890, "almoxarifado (circulação do subsolo)", -1],
+        sa: [264, 890, "depósito 5 (circulação do subsolo)", -1],
         sb: [344, 839, "circulação do subsolo", -1],
         sc: [192, 890, "circulação do subsolo", -1],
       },

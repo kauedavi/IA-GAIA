@@ -248,18 +248,43 @@ function estado(s) {
 
 // ═════ NAVEGAÇÃO (as abas mudam com o perfil) ═════
 var telaAtual = "tInicio";
-var ICN = {
-  inicio: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
-  gaia: '<circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4.5"/>',
-  mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',
-  hor: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-  agenda:
-    '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
-  cursos:
-    '<path d="M2 9l10-5 10 5-10 5L2 9z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
-  unid: '<path d="M3 21V9l9-6 9 6v12z"/><path d="M9 21v-6h6v6"/>',
-  aj: '<path d="m9.7 3 .5-1h3.6l.5 1 1.5.7 1.1-.4 2.5 2.5-.4 1.1.7 1.5 1 .5v3.6l-1 .5-.7 1.5.4 1.1-2.5 2.5-1.1-.4-1.5.7-.5 1h-3.6l-.5-1-1.5-.7-1.1.4-2.5-2.5.4-1.1-.7-1.5-1-.5V8.9l1-.5.7-1.5-.4-1.1 2.5-2.5 1.1.4L9.7 3Z"/><circle cx="12" cy="10.7" r="2.7"/>',
+var GAIA_ICON_FILES = {
+  inicio: "home.svg",
+  gaia: "robot.svg",
+  mapa: "map.svg",
+  cursos: "school.svg",
+  unid: "location_city.svg",
+  aj: "settings.svg",
+  horarios: "calendar_month.svg",
+  agenda: "event.svg",
+  info: "info.svg",
+  login: "login.svg",
+  cadastro: "person_add.svg",
+  voltar: "arrow_back.svg",
+  sair: "logout.svg",
+  mic: "mic.svg",
+  local: "my_location.svg",
+  navegacao: "navigation.svg",
+  busca: "search.svg",
+  enviar: "send.svg",
+  parar: "stop.svg",
+  inverter: "swap_vert.svg",
+  contraste: "contrast.svg",
+  acessibilidade: "accessible.svg",
+  voz: "record_voice_over.svg",
+  adicionar: "add.svg",
 };
+function gaiaIcon(nome, classe) {
+  var arquivo = GAIA_ICON_FILES[nome];
+  if (!arquivo) return "";
+  return (
+    '<span class="gaia-icon' +
+    (classe ? " " + classe : "") +
+    '" style="--gaia-icon:url(src/img/icons/' +
+    arquivo +
+    ')" aria-hidden="true"></span>'
+  );
+}
 function abasDoPerfil() {
   return [
     ["tInicio", "Início", "inicio"],
@@ -276,9 +301,8 @@ function montarNav() {
       return (
         '<button data-t="' +
         a[0] +
-        '"><svg class="i" viewBox="0 0 24 24">' +
-        ICN[a[2]] +
-        "</svg>" +
+        '">' +
+        gaiaIcon(a[2], "nav-icon") +
         a[1] +
         "</button>"
       );
@@ -328,7 +352,9 @@ function renderAvisosInstitucionais() {
     if (!avisos.length) {
       cx.innerHTML =
         '<article class="inicio-aviso">' +
-        '<span class="inicio-aviso-icone" aria-hidden="true">ⓘ</span>' +
+        '<span class="inicio-aviso-icone" aria-hidden="true">' +
+        gaiaIcon("info") +
+        "</span>" +
         '<span><b>A unidade está com os avisos em atualização</b>' +
         '<small>Confira a agenda institucional para informações sobre horários, eventos e comunicados.</small></span>' +
         '</article>';
@@ -339,7 +365,9 @@ function renderAvisosInstitucionais() {
       .map(function (aviso) {
         return (
           '<article class="inicio-aviso">' +
-          '<span class="inicio-aviso-icone" aria-hidden="true">ⓘ</span>' +
+          '<span class="inicio-aviso-icone" aria-hidden="true">' +
+          gaiaIcon("info") +
+          "</span>" +
           '<span><b>' + esc(aviso.titulo || "Aviso institucional") + '</b>' +
           '<small>' + esc(aviso.descricao || "Novo comunicado da unidade.") + '</small></span>' +
           '</article>'
@@ -530,28 +558,35 @@ window.addEventListener("offline", function () {
   marcarIa(false);
 });
 function icone(n) {
+  var arquivos = {
+    livro: "cursos",
+    relogio: "horarios",
+    pino: "local",
+  };
+  if (arquivos[n]) return gaiaIcon(arquivos[n], "i");
   var p =
     {
-      livro:
-        '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2V5z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>',
       cafe: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9zM17 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/>',
-      relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-      pino: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
       editar: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/>',
     }[n] || "";
   return '<svg class="i" viewBox="0 0 24 24">' + p + "</svg>";
 }
 function renderSugestoes() {
   var acoes = [
-    ["▣", "Meus Horários de Aula", "Qual minha próxima aula?"],
-    ["⌖", "Onde fica minha sala?", "Onde fica minha sala?"],
-    ["◎", "Onde fica o banheiro?", "Onde fica o banheiro mais perto?"],
-    ["◉", "Recursos de Acessibilidade", "Quais recursos de acessibilidade estão disponíveis?"],
+    ["horarios", "Meus Horários de Aula", "Qual minha próxima aula?"],
+    ["mapa", "Onde fica minha sala?", "Onde fica minha sala?"],
+    ["local", "Onde fica o banheiro?", "Onde fica o banheiro mais perto?"],
+    ["acessibilidade", "Recursos de Acessibilidade", "Quais recursos de acessibilidade estão disponíveis?"],
   ];
   $("sugestoes").innerHTML = acoes
     .map(function (a) {
-      return '<button class="chip chat-quick" type="button"><span class="quick-icon">' +
-        a[0] + "</span><span>" + esc(a[1]) + "</span></button>";
+      return (
+        '<button class="chip chat-quick" type="button">' +
+        gaiaIcon(a[0], "quick-icon") +
+        "<span>" +
+        esc(a[1]) +
+        "</span></button>"
+      );
     })
     .join("");
   $("sugestoes")
@@ -579,7 +614,7 @@ function definirEstadoEnvio(pendente) {
   chatRequestBusy = !!pendente;
   var botao = $("btEnviar");
   botao.classList.toggle("interrompendo", chatRequestBusy);
-  botao.textContent = chatRequestBusy ? "■" : "➤";
+  botao.innerHTML = gaiaIcon(chatRequestBusy ? "parar" : "enviar");
   botao.setAttribute(
     "aria-label",
     chatRequestBusy ? "Interromper resposta" : "Enviar mensagem",
@@ -606,7 +641,7 @@ function interromperResposta() {
 
   if (pedido) {
     pedido.cancelado = true;
-    pedido.dg.remove();
+    if (pedido.dg.parentNode) pedido.dg.parentNode.remove();
     delete pendentes[id];
   }
   if (chatRequestController) chatRequestController.abort();
@@ -639,17 +674,50 @@ function addMsg(quem, texto, extra) {
     f.textContent = extra.fonte;
     d.appendChild(f);
   }
-  $("conversa").appendChild(d);
+  adicionarMensagemNaConversa(d, quem);
   $("conversa").scrollTop = 1e9;
   return d;
 }
+function adicionarMensagemNaConversa(node, quem) {
+  if (quem === "ia") {
+    var linha = document.createElement("div");
+    linha.className = "assistant-message";
+    var avatar = document.createElement("img");
+    avatar.className = "chat-avatar message-avatar";
+    avatar.src =
+      "src/img/Avatar%20de%20Rob%C3%B4%20Neon%20emblema%20circular.png";
+    avatar.alt = "";
+    linha.appendChild(avatar);
+    linha.appendChild(node);
+    node = linha;
+  }
+  $("conversa").appendChild(node);
+}
 function digitando() {
   var d = document.createElement("div");
-  d.className = "msg ia digitando";
-  d.innerHTML = "<span></span><span></span><span></span>";
-  $("conversa").appendChild(d);
+  renderizarIndicador(d, "");
+  adicionarMensagemNaConversa(d, "ia");
   $("conversa").scrollTop = 1e9;
   return d;
+}
+function renderizarIndicador(node, texto) {
+  node.className = "msg ia digitando";
+  node.textContent = "";
+  var status = document.createElement("span");
+  status.className = "digitando-status";
+  status.textContent = texto;
+  var pontos = document.createElement("span");
+  pontos.className = "digitando-pontos";
+  for (var i = 0; i < 3; i++) pontos.appendChild(document.createElement("span"));
+  node.appendChild(pontos);
+  if (texto) node.appendChild(status);
+}
+function atualizarStatusTransmitido(id, texto) {
+  var pedido = pendentes[id];
+  if (!pedido || pedido.cancelado || typeof texto !== "string") return;
+  pedido.status = texto;
+  if (!pedido.streamNode) renderizarIndicador(pedido.dg, texto);
+  $("conversa").scrollTop = 1e9;
 }
 function adicionarTextoTransmitido(id, texto) {
   var pedido = pendentes[id];
@@ -665,8 +733,7 @@ function adicionarTextoTransmitido(id, texto) {
 function reiniciarTextoTransmitido(id) {
   var pedido = pendentes[id];
   if (!pedido || pedido.cancelado) return;
-  pedido.dg.className = "msg ia digitando";
-  pedido.dg.innerHTML = "<span></span><span></span><span></span>";
+  renderizarIndicador(pedido.dg, pedido.status || "");
   pedido.streamNode = null;
   $("conversa").scrollTop = 1e9;
 }
@@ -859,7 +926,12 @@ function perguntarIA(txt) {
     typeof AbortController !== "undefined" ? new AbortController() : null;
   chatRequestController = controller;
   chatRequestId = id;
-  pendentes[id] = { dg: dg, txt: txt, controller: controller };
+  pendentes[id] = {
+    dg: dg,
+    txt: txt,
+    controller: controller,
+    status: "",
+  };
   definirEstadoEnvio(true);
 
   chatRequestTimeout = setTimeout(function () {
@@ -874,7 +946,7 @@ function perguntarIA(txt) {
         JSON.stringify({ ok: false, erro: "tempo limite ao buscar resposta" }),
       );
     }
-  }, 30000);
+  }, 55000);
 
   var transporte = window.GAIA_CHAT_TRANSPORT;
   if (!transporte || typeof transporte.request !== "function") {
@@ -891,6 +963,9 @@ function perguntarIA(txt) {
     signal: controller ? controller.signal : undefined,
     onChunk: function (texto) {
       adicionarTextoTransmitido(id, texto);
+    },
+    onStatus: function (texto) {
+      atualizarStatusTransmitido(id, texto);
     },
     onReset: function () {
       reiniciarTextoTransmitido(id);
@@ -918,7 +993,7 @@ window.gaiaResposta = function (id, js) {
   var p = pendentes[id];
   if (!p) return;
   delete pendentes[id];
-  p.dg.remove();
+  if (p.dg.parentNode) p.dg.parentNode.remove();
   limparRequisicaoChat();
   var r;
   try {

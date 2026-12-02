@@ -1,4 +1,4 @@
-import { gemini, geminiFallbackModel, geminiModel } from "../config/gemini.js";
+import { gemini, geminiModels } from "../config/gemini.js";
 import { systemInstruction } from "../agent/systemInstruction.js";
 import { toolDeclarations, toolHandlers } from "../agent/tools/index.js";
 import { performance } from "node:perf_hooks";
@@ -6,7 +6,30 @@ import { respondToLocalRoomIntent } from "./localRoomIntent.js";
 
 const MAX_ROUNDS = 4;
 const MAX_RETRIES = 3;
-const CHAT_DEADLINE_MS = 25_000;
+const MAX_ATTEMPTS_PER_MODEL = 2;
+// Precisa ficar abaixo do limite do cliente (55s em client/src/features/assistant.js)
+// para que o erro chegue ao usuário antes de o cliente cancelar a requisição.
+const DEFAULT_CHAT_DEADLINE_MS = 45_000;
+const GEMINI_MIN_REQUEST_TIMEOUT_MS = 10_000;
+// Teto por chamada: impede que uma única chamada travada consuma o prazo inteiro.
+const configuredAttemptTimeout = Number(process.env.GEMINI_ATTEMPT_TIMEOUT_MS);
+const GEMINI_ATTEMPT_TIMEOUT_MS = Number.isFinite(configuredAttemptTimeout) && configuredAttemptTimeout > 0
+  ? Math.max(configuredAttemptTimeout, GEMINI_MIN_REQUEST_TIMEOUT_MS)
+  : 20_000;
+// Circuit breaker: após uma falha, o modelo fica em "cooldown" e é evitado
+// (inclusive por outras requisições) até o tempo indicado.
+const COOLDOWN_NETWORK_MS = 1_000;
+const COOLDOWN_SERVER_ERROR_MS = 2_000;
+const COOLDOWN_TIMEOUT_MS = 15_000;
+const COOLDOWN_RATE_LIMIT_DEFAULT_MS = 30_000;
+const COOLDOWN_RATE_LIMIT_MAX_MS = 300_000;
+// Se todos os modelos estiverem em cooldown, espera no máximo isso antes de desistir.
+const MAX_COOLDOWN_WAIT_MS = 5_000;
+const modelHealth = new Map();
+const configuredChatDeadline = Number(process.env.GEMINI_CHAT_DEADLINE_MS);
+const CHAT_DEADLINE_MS = Number.isFinite(configuredChatDeadline) && configuredChatDeadline > 0
+  ? Math.min(configuredChatDeadline, 300_000)
+  : DEFAULT_CHAT_DEADLINE_MS;
 const RETRYABLE_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 const RETRYABLE_ERROR_CODES = new Set([
   "ECONNRESET",
@@ -24,6 +47,7 @@ export async function chatService(message, metrics, streamOptions = {}) {
   if (localResponse) return localResponse;
 
   const deadline = performance.now() + CHAT_DEADLINE_MS;
+
   let contents = [{ role: "user", parts: [{ text: message }] }];
   let action = { type: "NONE" };
 
@@ -34,6 +58,13 @@ export async function chatService(message, metrics, streamOptions = {}) {
     const calls = response.functionCalls || [];
     if (!calls.length) {
       return { message: response.text || "Não consegui gerar uma resposta.", action };
+    }
+
+    if (streamOptions.onStatus) {
+      const progressLabels = [...new Set(calls.map(({ name }) => getToolProgressLabel(name)))];
+      await streamOptions.onStatus(
+        progressLabels.length === 1 ? progressLabels[0] : "Consultando informações…"
+      );
     }
 
     const modelParts = response.candidates?.[0]?.content?.parts;
@@ -64,92 +95,174 @@ export async function chatService(message, metrics, streamOptions = {}) {
       return { functionResponse: { name: call.name, response: toolResponse } };
     });
     contents.push({ role: "user", parts: functionParts });
+    if (streamOptions.onStatus) {
+      await streamOptions.onStatus("Enviando os dados consultados ao Gemini…");
+    }
   }
 
   throw new Error("Limite de chamadas de ferramentas excedido.");
 }
 
+function getToolProgressLabel(name) {
+  switch (name) {
+    case "consultar_horarios":
+      return "Consultando os horários cadastrados…";
+    case "consultar_rota":
+      return "Consultando os dados da sala…";
+    default:
+      return "Consultando informações…";
+  }
+}
+
 async function generateWithFallback(contents, metrics, deadline, streamOptions) {
-  const models = [geminiModel, geminiFallbackModel].filter(
-    (model, index, list) => model && list.indexOf(model) === index
-  );
+  const models = geminiModels;
+  // Alterna entre os modelos (principal → fallback → principal → fallback),
+  // pulando os que estão em cooldown. Um 503/429 indica sobrecarga ou cota
+  // esgotada do modelo, então trocar de modelo é mais eficaz do que insistir.
+  const maxAttemptsPerModel = models.length > 1 ? MAX_ATTEMPTS_PER_MODEL : MAX_RETRIES;
+  const attemptsByModel = new Map();
   let lastError;
 
-  for (const model of models) {
-    for (let attempt = 0; attempt < MAX_RETRIES; attempt += 1) {
-      const remainingMs = Math.floor(deadline - performance.now());
-      if (remainingMs <= 0) throw createDeadlineError();
-      if (attempt === 0 && metrics && model !== models[0]) {
-        metrics.fallback_attempted = true;
-      }
+  while (true) {
+    const model = await pickModel(models, attemptsByModel, maxAttemptsPerModel, deadline, metrics, lastError);
+    const attempt = attemptsByModel.get(model) || 0;
+    attemptsByModel.set(model, attempt + 1);
 
-      const startedAt = performance.now();
-      if (metrics) {
-        metrics.gemini_attempts += 1;
-        if (attempt > 0) metrics.gemini_retries += 1;
-        if (!metrics.models_used.includes(model)) metrics.models_used.push(model);
-      }
-      let outcome = "failure";
-      let errorStatus = null;
-      try {
-        const request = {
-          model,
-          contents,
-          config: {
-            systemInstruction,
-            tools: toolDeclarations,
-            temperature: 0.2,
-            httpOptions: {
-              timeout: remainingMs,
-              retryOptions: { attempts: 1 },
-            },
-            ...(streamOptions.signal ? { abortSignal: streamOptions.signal } : {}),
+    const remainingMs = Math.floor(deadline - performance.now());
+    if (remainingMs < GEMINI_MIN_REQUEST_TIMEOUT_MS) throw lastError || createDeadlineError();
+    if (metrics && model !== models[0]) metrics.fallback_attempted = true;
+
+    const startedAt = performance.now();
+    if (metrics) {
+      metrics.gemini_attempts += 1;
+      if (attempt > 0) metrics.gemini_retries += 1;
+      if (!metrics.models_used.includes(model)) metrics.models_used.push(model);
+    }
+    let outcome = "failure";
+    let errorStatus = null;
+    try {
+      const request = {
+        model,
+        contents,
+        config: {
+          systemInstruction,
+          tools: toolDeclarations,
+          temperature: 0.2,
+          httpOptions: {
+            timeout: Math.min(remainingMs, GEMINI_ATTEMPT_TIMEOUT_MS),
+            retryOptions: { attempts: 1 },
           },
-        };
-        const response = streamOptions.onText
-          ? await generateStreamingResponse(request, streamOptions)
-          : await gemini.models.generateContent(request);
-        outcome = "success";
-        if (metrics) {
-          metrics.selected_model = model;
-          if (model !== models[0]) metrics.fallback_used = true;
-        }
-        return response;
-      } catch (error) {
-        lastError = error;
-        errorStatus = Number.isInteger(error?.status) ? error.status : null;
-        if (streamOptions.signal?.aborted || error?.code === "CLIENT_DISCONNECTED") {
-          outcome = "cancelled";
-          throw error;
-        }
-        outcome = "failure";
-        setTelemetryCategory(error, isTimeoutError(error) ? "gemini_timeout" : "gemini_failure");
-        if (metrics) metrics.gemini_failures += 1;
-        if (!isTransientError(error)) throw error;
-        if (attempt === MAX_RETRIES - 1) break;
-      } finally {
-        const duration = performance.now() - startedAt;
-        if (metrics) {
-          metrics.gemini_duration_ms += duration;
-          metrics.gemini_calls.push({
-            round: metrics.rounds,
-            model,
-            attempt: attempt + 1,
-            duration_ms: Math.round(duration),
-            outcome,
-            status: errorStatus,
-          });
-        }
+          ...(streamOptions.signal ? { abortSignal: streamOptions.signal } : {}),
+        },
+      };
+      if (streamOptions.onStatus) {
+        const status =
+          attempt > 0
+            ? "Tentando novamente no Gemini…"
+            : model !== models[0]
+              ? "Usando o modelo alternativo do Gemini…"
+              : "Consultando o Gemini…";
+        await streamOptions.onStatus(status);
       }
-      const retryDelay = 1000 * (attempt + 1);
-      const delayMs = Math.min(retryDelay, deadline - performance.now());
-      if (delayMs <= 0) throw createDeadlineError();
-      if (metrics) metrics.gemini_retry_delay_ms += delayMs;
-      await delay(delayMs);
+      const response = streamOptions.onText
+        ? await generateStreamingResponse(request, streamOptions)
+        : await gemini.models.generateContent(request);
+      outcome = "success";
+      modelHealth.delete(model);
+      if (metrics) {
+        metrics.selected_model = model;
+        if (model !== models[0]) metrics.fallback_used = true;
+      }
+      return response;
+    } catch (error) {
+      lastError = error;
+      errorStatus = Number.isInteger(error?.status) ? error.status : null;
+      if (streamOptions.signal?.aborted || error?.code === "CLIENT_DISCONNECTED") {
+        outcome = "cancelled";
+        throw error;
+      }
+      outcome = "failure";
+      setTelemetryCategory(error, isTimeoutError(error) ? "gemini_timeout" : "gemini_failure");
+      if (metrics) metrics.gemini_failures += 1;
+      if (!isTransientError(error)) throw error;
+      markModelUnhealthy(model, error);
+    } finally {
+      const duration = performance.now() - startedAt;
+      if (metrics) {
+        metrics.gemini_duration_ms += duration;
+        metrics.gemini_calls.push({
+          round: metrics.rounds,
+          model,
+          attempt: attempt + 1,
+          duration_ms: Math.round(duration),
+          outcome,
+          status: errorStatus,
+        });
+      }
     }
   }
+}
 
-  throw lastError;
+// Escolhe o próximo modelo: o disponível (fora de cooldown) com menos tentativas
+// nesta requisição, respeitando a ordem configurada. Se todos estiverem em
+// cooldown, espera o mais próximo liberar (até MAX_COOLDOWN_WAIT_MS) ou desiste.
+async function pickModel(models, attemptsByModel, maxAttemptsPerModel, deadline, metrics, lastError) {
+  const eligible = models.filter((model) => (attemptsByModel.get(model) || 0) < maxAttemptsPerModel);
+  if (!eligible.length) throw lastError || createDeadlineError();
+
+  const byFewestAttempts = (a, b) => (attemptsByModel.get(a) || 0) - (attemptsByModel.get(b) || 0);
+  const now = Date.now();
+  const available = eligible.filter((model) => getCooldownUntil(model) <= now);
+  if (available.length) return available.sort(byFewestAttempts)[0];
+
+  const next = [...eligible].sort((a, b) => getCooldownUntil(a) - getCooldownUntil(b))[0];
+  const waitMs = getCooldownUntil(next) - now;
+  const timeLeftAfterWait = deadline - performance.now() - waitMs;
+  if (waitMs > MAX_COOLDOWN_WAIT_MS || timeLeftAfterWait < GEMINI_MIN_REQUEST_TIMEOUT_MS) {
+    throw lastError || createCooldownError(modelHealth.get(next)?.status);
+  }
+  if (metrics) metrics.gemini_retry_delay_ms += waitMs;
+  await delay(waitMs);
+  return next;
+}
+
+function getCooldownUntil(model) {
+  return modelHealth.get(model)?.until || 0;
+}
+
+function markModelUnhealthy(model, error) {
+  let cooldownMs = COOLDOWN_NETWORK_MS;
+  if (error?.status === 429) {
+    cooldownMs = getRetryDelayMs(error) ?? COOLDOWN_RATE_LIMIT_DEFAULT_MS;
+  } else if (isTimeoutError(error)) {
+    cooldownMs = COOLDOWN_TIMEOUT_MS;
+  } else if (error?.status >= 500) {
+    cooldownMs = COOLDOWN_SERVER_ERROR_MS;
+  }
+  cooldownMs = Math.min(Math.max(cooldownMs, COOLDOWN_NETWORK_MS), COOLDOWN_RATE_LIMIT_MAX_MS);
+  const status = Number.isInteger(error?.status) ? error.status : 503;
+  modelHealth.set(model, { until: Date.now() + cooldownMs, status });
+}
+
+// O 429 do Gemini informa quanto esperar (RetryInfo.retryDelay, ex.: "37s",
+// ou "Please retry in 37.5s" na mensagem).
+function getRetryDelayMs(error) {
+  const text = typeof error?.message === "string" ? error.message : "";
+  const match =
+    text.match(/"retryDelay"\s*:\s*"(\d+(?:\.\d+)?)s"/) ||
+    text.match(/retry in (\d+(?:\.\d+)?)\s*s/i);
+  return match ? Math.ceil(Number(match[1]) * 1000) : null;
+}
+
+export function resetGeminiModelHealth() {
+  modelHealth.clear();
+}
+
+function createCooldownError(status = 503) {
+  const error = new Error("Modelos Gemini temporariamente indisponíveis.");
+  error.status = status === 429 ? 429 : 503;
+  error.telemetryCategory = "gemini_failure";
+  return error;
 }
 
 async function generateStreamingResponse(request, { onText, onReset, signal }) {

@@ -44,7 +44,7 @@ function tipoIl(s){var id=s.id;
   if(id==="refeitorio")return "refeit";
   if(id==="cantina")return "cantina";
   if(id==="biblioteca"||id==="leitura")return "biblio";
-  if(id==="almox"||id==="saida_para_rampa")return "almox";
+  if(id==="deposito5"||id==="saida_para_rampa")return "almox";
   if(/^(san|ban)/.test(id)||s.tipo==="sanitario")return "banh";
   if(/^vest/.test(id))return "vest";
   if(s.tipo==="sala"||s.tipo==="sala_de_aula")return "aula";

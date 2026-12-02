@@ -281,17 +281,6 @@ export function findSala(destino) {
   ) || null;
 }
 
-export function saveSpreadsheetFromUpload(uploadPath, originalName) {
-  fs.mkdirSync(path.dirname(spreadsheetPath), { recursive: true });
-  const extension = path.extname(originalName || "").toLowerCase();
-  if (![".xlsx", ".xls", ".csv"].includes(extension)) {
-    throw Object.assign(new Error("Formato não suportado. Use .xlsx, .xls ou .csv."), { status: 400 });
-  }
-  fs.copyFileSync(uploadPath, spreadsheetPath);
-  fs.rmSync(uploadPath, { force: true });
-  return reloadSpreadsheet(spreadsheetPath);
-}
-
 export function subscribeSpreadsheet(listener) {
   listeners.add(listener);
   return () => listeners.delete(listener);

@@ -262,7 +262,7 @@ if (D.versao < 7) {
     lab19: "L18_laboratorio_automacao_industrial",
     labinstel: "L4_eletricidade",
     labmetro2: "L2_ensaios_conectividade_simulacoes",
-    almox: "L10_manufatura",
+    deposito5: "L10_manufatura",
     acessoOtonis: "recepcao",
     estacionamento: "recepcao",
   };

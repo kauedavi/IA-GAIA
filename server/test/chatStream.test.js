@@ -1,18 +1,22 @@
 import assert from "node:assert/strict";
-import { after, before, test } from "node:test";
+import { after, before, test, beforeEach } from "node:test";
 
 process.env.GEMINI_API_KEY = "test-gemini-api-key";
 process.env.GEMINI_MODEL = "test-primary-model";
 process.env.GEMINI_FALLBACK_MODEL = "test-fallback-model";
 
-const [{ app }, { gemini }, { toolHandlers }] = await Promise.all([
+const [{ app }, { gemini }, { toolHandlers }, { resetGeminiModelHealth }] = await Promise.all([
   import("../app.js"),
   import("../src/config/gemini.js"),
   import("../src/agent/tools/index.js"),
+  import("../src/services/chatService.js"),
 ]);
 
 let server;
 let apiUrl;
+
+// O cooldown dos modelos (circuit breaker) é global ao processo.
+beforeEach(() => resetGeminiModelHealth());
 
 before(async () => {
   server = app.listen(0);
@@ -52,8 +56,12 @@ test("sends text chunks before the Gemini stream completes", async () => {
     assert.equal(response.status, 200);
     assert.match(response.headers.get("content-type"), /text\/event-stream/);
     const reader = response.body.getReader();
-    const firstChunk = await reader.read();
-    assert.match(new TextDecoder().decode(firstChunk.value), /event: chunk\ndata: {"text":"Bom "}/);
+    let firstChunk = "";
+    while (!/event: chunk\ndata: {"text":"Bom "}/.test(firstChunk)) {
+      const { done, value } = await reader.read();
+      assert.equal(done, false);
+      firstChunk += new TextDecoder().decode(value);
+    }
     releaseStream();
 
     let remaining = "";
@@ -111,9 +119,29 @@ test("resets provisional text before processing a tool call", async () => {
       body: JSON.stringify({ message: "Onde fica a sala 304?" }),
     });
     const events = parseEvents(await response.text());
-    assert.deepEqual(events.map(({ event }) => event), ["chunk", "reset", "chunk", "done"]);
-    assert.equal(events[2].data.text, "A sala fica no bloco A.");
-    assert.deepEqual(events[3].data.data.action, {
+    assert.deepEqual(events.map(({ event }) => event), [
+      "status",
+      "status",
+      "chunk",
+      "reset",
+      "status",
+      "status",
+      "status",
+      "chunk",
+      "done",
+    ]);
+    assert.deepEqual(
+      events.filter(({ event }) => event === "status").map(({ data }) => data.text),
+      [
+        "Solicitação recebida pela API…",
+        "Consultando o Gemini…",
+        "Consultando os dados da sala…",
+        "Enviando os dados consultados ao Gemini…",
+        "Consultando o Gemini…",
+      ]
+    );
+    assert.equal(events[7].data.text, "A sala fica no bloco A.");
+    assert.deepEqual(events[8].data.data.action, {
       type: "NAVIGATE_TO_ROOM",
       roomId: "sala-304",
     });
@@ -186,9 +214,9 @@ test("sends a structured SSE error when Gemini rejects a streamed request", asyn
     });
     const events = parseEvents(await response.text());
     assert.equal(response.status, 200);
-    assert.equal(events[0].event, "error");
-    assert.equal(events[0].data.status, 400);
-    assert.equal(events[0].data.error, "invalid provider request");
+    const errorEvent = events.find(({ event }) => event === "error");
+    assert.equal(errorEvent.data.status, 400);
+    assert.equal(errorEvent.data.error, "invalid provider request");
   } finally {
     gemini.models.generateContentStream = originalStream;
     console.error = originalError;

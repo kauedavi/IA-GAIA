@@ -53,8 +53,10 @@ export async function chatStreamController(req, res) {
   if (req.latencyMetrics) req.latencyMetrics.response_bytes = 0;
 
   try {
+    await writeStreamEvent(res, req, "status", { text: "Solicitação recebida pela API…" });
     const data = await chatService(message, req.latencyMetrics, {
       signal: abortController.signal,
+      onStatus: (text) => writeStreamEvent(res, req, "status", { text }),
       onText: (text) => writeStreamEvent(res, req, "chunk", { text }),
       onReset: () => writeStreamEvent(res, req, "reset", {}),
     });

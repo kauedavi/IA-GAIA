@@ -290,7 +290,6 @@ function abasDoPerfil() {
     ["tInicio", "Início", "inicio"],
     ["tGaia", "GAIA", "gaia"],
     ["tMapa", "Mapa", "mapa"],
-    ["tCursos", "Cursos", "cursos"],
     ["tUnidade", "Unidade", "unid"],
     ["tAjustes", "Configurações", "aj"],
   ];
@@ -337,7 +336,6 @@ function irPara(t) {
   if (t === "tAjustes") renderAjustes();
   if (t === "tGaia") renderAgora();
   if (t === "tAgenda") renderAgenda();
-  if (t === "tCursos") renderCursos();
   if (t === "tUnidade") renderUnidade();
   if (t === "tInicio") renderInicio();
 }
@@ -897,7 +895,7 @@ function contexto() {
       horarios: D.info.horarios,
       area: D.info.area,
       cursos: D.info.cursos.map(function (c) {
-        return c.n + " (" + c.nivel + ")";
+        return c.n + " (" + c.nivel + "): " + c.d;
       }),
     }) +
     (D.mapaAproximado
@@ -1213,19 +1211,25 @@ function local(q) {
   if (
     /\b(curso|cursos|tecnico|graduacao|pos|faculdade)\b/.test(nq) &&
     !/\b(onde|aula)\b/.test(nq)
-  )
+  ) {
+    var curso = D.info.cursos.find(function (item) {
+      return nq.indexOf(norm(item.n)) >= 0;
+    });
     return {
       texto:
-        "Na " +
-        D.unidade +
-        ": " +
-        D.info.cursos
-          .map(function (c) {
-            return c.n + " (" + c.nivel.split(" —")[0].toLowerCase() + ")";
-          })
-          .join("; ") +
-        ".",
+        curso
+          ? curso.n + " (" + curso.nivel + "): " + curso.d
+          : "Na " +
+            D.unidade +
+            ": " +
+            D.info.cursos
+              .map(function (c) {
+                return c.n + " (" + c.nivel.split(" —")[0].toLowerCase() + ")";
+              })
+              .join("; ") +
+            ".",
     };
+  }
   if (
     /\b(endereco|como chegar na escola|fica a escola|localizacao da escola)\b/.test(
       nq,
@@ -1269,7 +1273,8 @@ function local(q) {
       texto:
         "Para empresas o SENAI oferece cursos sob medida, aprendizagem industrial (Aprendiz SENAI), estágios e serviços técnicos. Fale com a Central " +
         D.info.telefones[0].n +
-        " ou veja o portfólio na aba Cursos.",
+        " ou consulte o portfólio de cursos no site oficial: " +
+        D.info.empresas,
     };
   if (
     /\b(prova|provas|entrega|trabalho|agenda|evento|reserva|aviso)\b/.test(nq)

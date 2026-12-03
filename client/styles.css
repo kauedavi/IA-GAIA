@@ -2995,7 +2995,6 @@ nav button {
 /* Identidade compartilhada das telas internas */
 #tHorarios.on,
 #tAgenda.on,
-#tCursos.on,
 #tUnidade.on,
 #tAjustes.on {
   --bg: #f7f7f7;
@@ -3018,7 +3017,6 @@ nav button {
 
 #tHorarios .topo,
 #tAgenda .topo,
-#tCursos .topo,
 #tUnidade .topo,
 #tAjustes .topo {
   min-height: 72px;
@@ -3031,7 +3029,6 @@ nav button {
 
 #tHorarios .topo h2,
 #tAgenda .topo h2,
-#tCursos .topo h2,
 #tUnidade .topo h2,
 #tAjustes .topo h2 {
   margin: 0;
@@ -3041,7 +3038,6 @@ nav button {
 
 #tHorarios .topo:after,
 #tAgenda .topo:after,
-#tCursos .topo:after,
 #tUnidade .topo:after,
 #tAjustes .topo:after {
   content: "";
@@ -3053,7 +3049,6 @@ nav button {
 
 #tHorarios .card,
 #tAgenda .card,
-#tCursos .curso,
 #tUnidade .card,
 #tAjustes .card,
 #tAjustes .item {
@@ -3064,7 +3059,6 @@ nav button {
 
 #tHorarios .chip,
 #tAgenda .chip,
-#tCursos .chip,
 #tUnidade .chip,
 #tAjustes .chip {
   background: #fff;
@@ -3074,12 +3068,10 @@ nav button {
 
 #tHorarios .chip.on,
 #tAgenda .chip.on,
-#tCursos .chip.on,
 #tUnidade .chip.on,
 #tAjustes .chip.on,
 #tHorarios .botao,
 #tAgenda .botao,
-#tCursos .botao:not(.sec),
 #tUnidade .botao:not(.sec),
 #tAjustes .botao:not(.sec) {
   background: var(--pri);
@@ -3089,7 +3081,6 @@ nav button {
 
 #tHorarios .botao.sec,
 #tAgenda .botao.sec,
-#tCursos .botao.sec,
 #tUnidade .botao.sec,
 #tAjustes .botao.sec {
   background: #fff;
@@ -3104,8 +3095,7 @@ nav button {
 }
 
 #tHorarios .item:hover,
-#tAgenda .item:hover,
-#tCursos .curso:hover {
+#tAgenda .item:hover {
   transform: translateY(-1px);
   border-color: rgba(215, 25, 32, .45);
   box-shadow: 0 7px 18px rgba(34, 34, 34, .1);
@@ -3116,7 +3106,6 @@ nav button {
   box-shadow: 0 0 0 1px var(--pri) inset, 0 6px 16px rgba(215, 25, 32, .1);
 }
 
-#tCursos .curso .nv,
 #tHorarios .tag,
 #tAgenda .tag,
 #tUnidade .tag {
@@ -3145,7 +3134,6 @@ nav button {
 #tAjustes textarea,
 #tHorarios input,
 #tAgenda input,
-#tCursos input,
 #tUnidade input {
   background: #fff;
   border-color: #dcdcdc;
@@ -3394,7 +3382,6 @@ html {
 /* Mantém as telas internas compatíveis com o tema escuro global. */
 :root:not([data-tema="claro"]) #tHorarios.on,
 :root:not([data-tema="claro"]) #tAgenda.on,
-:root:not([data-tema="claro"]) #tCursos.on,
 :root:not([data-tema="claro"]) #tUnidade.on,
 :root:not([data-tema="claro"]) #tAjustes.on {
   --bg: #0a0a0a;
@@ -3417,7 +3404,6 @@ html {
 
 :root:not([data-tema="claro"]) #tHorarios .topo,
 :root:not([data-tema="claro"]) #tAgenda .topo,
-:root:not([data-tema="claro"]) #tCursos .topo,
 :root:not([data-tema="claro"]) #tUnidade .topo,
 :root:not([data-tema="claro"]) #tAjustes .topo,
 :root:not([data-tema="claro"]) #tHorarios .item,
@@ -3431,12 +3417,10 @@ html {
 
 :root:not([data-tema="claro"]) #tHorarios .chip,
 :root:not([data-tema="claro"]) #tAgenda .chip,
-:root:not([data-tema="claro"]) #tCursos .chip,
 :root:not([data-tema="claro"]) #tUnidade .chip,
 :root:not([data-tema="claro"]) #tAjustes .chip,
 :root:not([data-tema="claro"]) #tHorarios .botao.sec,
 :root:not([data-tema="claro"]) #tAgenda .botao.sec,
-:root:not([data-tema="claro"]) #tCursos .botao.sec,
 :root:not([data-tema="claro"]) #tUnidade .botao.sec,
 :root:not([data-tema="claro"]) #tAjustes .botao.sec {
   background: var(--card);
@@ -3521,7 +3505,6 @@ html {
 :root:not([data-tema="claro"]) #tAjustes textarea,
 :root:not([data-tema="claro"]) #tHorarios input,
 :root:not([data-tema="claro"]) #tAgenda input,
-:root:not([data-tema="claro"]) #tCursos input,
 :root:not([data-tema="claro"]) #tUnidade input {
   background: var(--bg2);
   border-color: var(--linha);
@@ -3530,12 +3513,10 @@ html {
 
 :root:not([data-tema="claro"]) #tHorarios .chip.on,
 :root:not([data-tema="claro"]) #tAgenda .chip.on,
-:root:not([data-tema="claro"]) #tCursos .chip.on,
 :root:not([data-tema="claro"]) #tUnidade .chip.on,
 :root:not([data-tema="claro"]) #tAjustes .chip.on,
 :root:not([data-tema="claro"]) #tHorarios .botao,
 :root:not([data-tema="claro"]) #tAgenda .botao,
-:root:not([data-tema="claro"]) #tCursos .botao:not(.sec),
 :root:not([data-tema="claro"]) #tUnidade .botao:not(.sec),
 :root:not([data-tema="claro"]) #tAjustes .botao:not(.sec) {
   background: var(--pri);
@@ -3725,10 +3706,9 @@ html {
   --tx3: #7a4a4a;
   --pri-tx: #b8000a;
 }
-#tHorarios.on, #tAgenda.on, #tCursos.on, #tUnidade.on, #tAjustes.on { --tx3: #5f5f5f; }
+#tHorarios.on, #tAgenda.on, #tUnidade.on, #tAjustes.on { --tx3: #5f5f5f; }
 :root:not([data-tema="claro"]) #tHorarios.on,
 :root:not([data-tema="claro"]) #tAgenda.on,
-:root:not([data-tema="claro"]) #tCursos.on,
 :root:not([data-tema="claro"]) #tUnidade.on,
 :root:not([data-tema="claro"]) #tAjustes.on { --tx3: #a1a1aa; }
 :root:not([data-tema="claro"]) #tGaia.chat-home.on { --chat-muted: #b4b4bc; }
@@ -3741,8 +3721,8 @@ html {
 :root[data-tema="claro"] #nav > button.on { color: #b8000a; }
 
 /* textos em vermelho sobre fundo escuro */
-:root #tCursos .curso .nv, :root #tAjustes > h3, :root .inicio-aviso-icone { color: var(--pri-tx); }
-:root[data-tema="claro"] #tCursos .curso .nv, :root[data-tema="claro"] #tAjustes > h3, :root[data-tema="claro"] .inicio-aviso-icone { color: #b8000a; }
+:root #tAjustes > h3, :root .inicio-aviso-icone { color: var(--pri-tx); }
+:root[data-tema="claro"] #tAjustes > h3, :root[data-tema="claro"] .inicio-aviso-icone { color: #b8000a; }
 
 /* aulas que já passaram: antes ficavam com opacidade .55 (2,3:1); agora só o traço lateral fica cinza */
 .item.passou { opacity: 1; }
@@ -3774,7 +3754,6 @@ html {
 :root[data-contraste="alto"] .tela,
 :root[data-contraste="alto"] #tHorarios.on,
 :root[data-contraste="alto"] #tAgenda.on,
-:root[data-contraste="alto"] #tCursos.on,
 :root[data-contraste="alto"] #tUnidade.on,
 :root[data-contraste="alto"] #tAjustes.on,
 :root[data-contraste="alto"] #tGaia.chat-home.on,
@@ -3787,7 +3766,6 @@ html {
 :root[data-contraste="alto"][data-tema="claro"] .tela,
 :root[data-contraste="alto"][data-tema="claro"] #tHorarios.on,
 :root[data-contraste="alto"][data-tema="claro"] #tAgenda.on,
-:root[data-contraste="alto"][data-tema="claro"] #tCursos.on,
 :root[data-contraste="alto"][data-tema="claro"] #tUnidade.on,
 :root[data-contraste="alto"][data-tema="claro"] #tAjustes.on,
 :root[data-contraste="alto"][data-tema="claro"] #tGaia.chat-home.on,
@@ -3906,11 +3884,6 @@ html {
 
   #mapaCx {
     min-height: 320px;
-  }
-
-  .mapa-iniciar {
-    max-width: 480px;
-    align-self: center;
   }
 
   #tLogin > * {

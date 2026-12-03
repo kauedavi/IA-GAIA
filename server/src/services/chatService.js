@@ -96,7 +96,7 @@ export async function chatService(message, metrics, streamOptions = {}) {
     });
     contents.push({ role: "user", parts: functionParts });
     if (streamOptions.onStatus) {
-      await streamOptions.onStatus("Enviando os dados consultados ao Gemini…");
+      await streamOptions.onStatus("G.A.I.A está processando os dados consultados…");
     }
   }
 
@@ -158,10 +158,10 @@ async function generateWithFallback(contents, metrics, deadline, streamOptions) 
       if (streamOptions.onStatus) {
         const status =
           attempt > 0
-            ? "Tentando novamente no Gemini…"
+            ? "G.A.I.A está tentando novamente…"
             : model !== models[0]
-              ? "Usando o modelo alternativo do Gemini…"
-              : "Consultando o Gemini…";
+              ? "G.A.I.A está tentando um modelo alternativo…"
+              : "G.A.I.A está pensando…";
         await streamOptions.onStatus(status);
       }
       const response = streamOptions.onText

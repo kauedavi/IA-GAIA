@@ -133,11 +133,11 @@ test("resets provisional text before processing a tool call", async () => {
     assert.deepEqual(
       events.filter(({ event }) => event === "status").map(({ data }) => data.text),
       [
-        "Solicitação recebida pela API…",
-        "Consultando o Gemini…",
+        "G.A.I.A recebeu sua solicitação…",
+        "G.A.I.A está pensando…",
         "Consultando os dados da sala…",
-        "Enviando os dados consultados ao Gemini…",
-        "Consultando o Gemini…",
+        "G.A.I.A está processando os dados consultados…",
+        "G.A.I.A está pensando…",
       ]
     );
     assert.equal(events[7].data.text, "A sala fica no bloco A.");

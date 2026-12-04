@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 100 1000 1040" role="img" aria-labelledby="title desc">
+  <title id="title">Rotas e escadas do térreo</title>
+  <desc id="desc">Representação isolada das rotas caminháveis e escadas do pavimento térreo do mapa G.A.I.A.</desc>
+  <g fill="none" stroke="#168fe8" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 266 L138 365 L208 384 M138 365 L280 324 L424 324 L568 324 L709 324 L776 324"/>
+    <path d="M138 365 L139 458 L256 448 M139 458 L139 540 L241 540 L373 540 L395 540 L395 597 L312 597"/>
+    <path d="M776 324 L779 458 L760 597 L547 597 L312 597 L160 596 L42 596 L42 700 L75 700"/>
+    <path d="M568 324 L568 458 L779 458 M568 458 L547 597 L547 682 L547 858 L547 1026"/>
+    <path d="M312 597 L274 682 L274 826 L274 970 L214 933 M274 826 L427 826 L547 858"/>
+    <path d="M42 596 L24 594"/>
+  </g>
+  <g fill="#0c2230" stroke="#168fe8" stroke-width="5" stroke-linejoin="round">
+    <rect x="197" y="373" width="22" height="22" rx="4"/>
+    <rect x="557" y="447" width="22" height="22" rx="4"/>
+    <rect x="203" y="922" width="22" height="22" rx="4"/>
+    <rect x="64" y="689" width="22" height="22" rx="4"/>
+  </g>
+  <g fill="none" stroke="#168fe8" stroke-width="3.5" stroke-linecap="round">
+    <path d="M201 390h4v-4h4v-4h4"/>
+    <path d="M561 464h4v-4h4v-4h4"/>
+    <path d="M207 939h4v-4h4v-4h4"/>
+    <path d="M68 706h4v-4h4v-4h4"/>
+  </g>
+</svg>

@@ -391,6 +391,16 @@ if (D.versao < 9) {
     localStorage.setItem("gaia_dados", JSON.stringify(D));
   } catch (e) {}
 }
+// 3.3: reposiciona a escada e cria a passagem abaixo dos sanitários.
+if (D.versao < 11) {
+  var EX11 = exemplo();
+  D.rede = EX11.rede;
+  D.cena = EX11.cena;
+  D.versao = 11;
+  try {
+    localStorage.setItem("gaia_dados", JSON.stringify(D));
+  } catch (e) {}
+}
 var CFG;
 try {
   CFG = JSON.parse(lerLS("gaia_cfg", "{}")) || {};

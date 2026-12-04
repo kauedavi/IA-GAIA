@@ -42,13 +42,13 @@ const RETRYABLE_ERROR_CODES = new Set([
   "UND_ERR_SOCKET",
 ]);
 
-export async function chatService(message, metrics, streamOptions = {}) {
+export async function chatService(message, metrics, streamOptions = {}, history = []) {
   const localResponse = respondToLocalRoomIntent(message);
   if (localResponse) return localResponse;
 
   const deadline = performance.now() + CHAT_DEADLINE_MS;
 
-  let contents = [{ role: "user", parts: [{ text: message }] }];
+  let contents = [...history, { role: "user", parts: [{ text: message }] }];
   let action = { type: "NONE" };
 
   for (let round = 0; round < MAX_ROUNDS; round += 1) {

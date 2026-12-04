@@ -42,8 +42,11 @@ test("reports stream errors and incomplete responses", async () => {
 test("falls back to the existing JSON endpoint when streaming is unsupported", async () => {
   const originalFetch = globalThis.fetch;
   const requestedUrls = [];
-  globalThis.fetch = async (url) => {
+  const requestBodies = [];
+  const history = [{ role: "user", parts: [{ text: "mensagem anterior" }] }];
+  globalThis.fetch = async (url, options) => {
     requestedUrls.push(String(url));
+    requestBodies.push(JSON.parse(options.body));
     if (requestedUrls.length === 1) {
       return new Response("Not found", { status: 404 });
     }
@@ -57,12 +60,17 @@ test("falls back to the existing JSON endpoint when streaming is unsupported", a
     const result = await requestChat({
       url: "https://example.test/api/chat",
       message: "Olá",
+      history,
       onChunk() {},
       onReset() {},
     });
     assert.equal(result.data.message, "Resposta JSON");
     assert.equal(requestedUrls[0], "https://example.test/api/chat/stream");
     assert.equal(requestedUrls[1], "https://example.test/api/chat");
+    assert.deepEqual(requestBodies, [
+      { message: "Olá", history },
+      { message: "Olá", history },
+    ]);
   } finally {
     globalThis.fetch = originalFetch;
   }

@@ -468,6 +468,12 @@ $("btSair").onclick = function () {
     return;
   }
   this.dataset.ok = "";
+  if (chatRequestController) chatRequestController.abort();
+  Object.keys(pendentes).forEach(function (id) {
+    pendentes[id].cancelado = true;
+    delete pendentes[id];
+  });
+  limparRequisicaoChat();
   // Encerra também a sessão no Supabase, para o refresh token não continuar
   // valendo depois do logout.
   if (SESSAO && SESSAO.nuvem && window.GAIA_AUTH) window.GAIA_AUTH.sair();
@@ -492,6 +498,7 @@ function revalidarSessaoDaNuvem() {
   // não há como revalidar, então encerra em vez de fingir que está logado.
   if (!usandoNuvem()) {
     SESSAO = null;
+    HIST = [];
     try {
       localStorage.removeItem("gaia_sessao");
     } catch (e) {}
@@ -503,6 +510,7 @@ function revalidarSessaoDaNuvem() {
     .then(function (acesso) {
       if (acesso) return;
       SESSAO = null;
+      HIST = [];
       try {
         localStorage.removeItem("gaia_sessao");
       } catch (e) {}

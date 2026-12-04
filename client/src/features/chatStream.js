@@ -16,9 +16,9 @@ async function authHeaders() {
   }
 }
 
-export async function requestChat({ url, message, signal, onChunk, onReset, onStatus }) {
+export async function requestChat({ url, message, history, signal, onChunk, onReset, onStatus }) {
   if (typeof ReadableStream === "undefined") {
-    return requestNonStream({ url, message, signal });
+    return requestNonStream({ url, message, history, signal });
   }
 
   const streamUrl = new URL(url, globalThis.location?.href || "http://localhost/");
@@ -31,12 +31,12 @@ export async function requestChat({ url, message, signal, onChunk, onReset, onSt
       Accept: "text/event-stream",
       ...(await authHeaders()),
     },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(createRequestBody(message, history)),
     signal,
   });
 
   if (LEGACY_FALLBACK_STATUSES.has(response.status)) {
-    return requestNonStream({ url, message, signal });
+    return requestNonStream({ url, message, history, signal });
   }
   if (!response.ok) throw await getResponseError(response);
   if (!response.body?.getReader) {
@@ -83,11 +83,11 @@ export async function readChatStream(response, { onChunk, onReset, onStatus }) {
   return result;
 }
 
-async function requestNonStream({ url, message, signal }) {
+async function requestNonStream({ url, message, history, signal }) {
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-    body: JSON.stringify({ message }),
+    body: JSON.stringify(createRequestBody(message, history)),
     signal,
   });
   let payload;
@@ -101,6 +101,12 @@ async function requestNonStream({ url, message, signal }) {
     throw new Error(payload.error || "Resposta inválida.");
   }
   return payload;
+}
+
+function createRequestBody(message, history) {
+  const body = { message };
+  if (Array.isArray(history)) body.history = history;
+  return body;
 }
 
 async function getResponseError(response) {

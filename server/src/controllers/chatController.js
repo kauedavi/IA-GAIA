@@ -8,14 +8,48 @@ export function getChatMessage(req) {
   return message;
 }
 
+export function getChatHistory(req) {
+  if (req.body?.history === undefined) return [];
+  if (!Array.isArray(req.body.history)) return null;
+
+  const history = req.body.history
+    .slice(-7)
+    .map((item) => {
+      if (
+        !item ||
+        typeof item !== "object" ||
+        (item.role !== "user" && item.role !== "model") ||
+        !Array.isArray(item.parts) ||
+        item.parts.length !== 1 ||
+        !item.parts[0] ||
+        typeof item.parts[0].text !== "string"
+      ) {
+        return null;
+      }
+
+      const text = item.parts[0].text.trim();
+      if (!text || text.length > 2000) return null;
+      return { role: item.role, parts: [{ text }] };
+    });
+
+  if (history.includes(null)) return null;
+  if (history[0]?.role === "model") history.shift();
+  return history;
+}
+
 export async function chatController(req, res, next) {
   const message = getChatMessage(req);
   if (!message) {
     recordFailure(req.latencyMetrics, null);
     return res.status(400).json({ success: false, error: "message deve conter entre 1 e 2000 caracteres." });
   }
+  const history = getChatHistory(req);
+  if (!history) {
+    recordFailure(req.latencyMetrics, null);
+    return res.status(400).json({ success: false, error: "history deve conter mensagens válidas." });
+  }
   try {
-    const data = await chatService(message, req.latencyMetrics);
+    const data = await chatService(message, req.latencyMetrics, {}, history);
     if (req.latencyMetrics) req.latencyMetrics.logical_result = "success";
     return res.json({ success: true, data });
   } catch (error) {
@@ -29,6 +63,11 @@ export async function chatStreamController(req, res) {
   if (!message) {
     recordFailure(req.latencyMetrics, null);
     return res.status(400).json({ success: false, error: "message deve conter entre 1 e 2000 caracteres." });
+  }
+  const history = getChatHistory(req);
+  if (!history) {
+    recordFailure(req.latencyMetrics, null);
+    return res.status(400).json({ success: false, error: "history deve conter mensagens válidas." });
   }
 
   const abortController = new AbortController();
@@ -59,7 +98,7 @@ export async function chatStreamController(req, res) {
       onStatus: (text) => writeStreamEvent(res, req, "status", { text }),
       onText: (text) => writeStreamEvent(res, req, "chunk", { text }),
       onReset: () => writeStreamEvent(res, req, "reset", {}),
-    });
+    }, history);
     if (!abortController.signal.aborted) {
       await writeStreamEvent(res, req, "done", { success: true, data });
       if (req.latencyMetrics) req.latencyMetrics.logical_result = "success";

@@ -1006,6 +1006,8 @@ function perguntarIA(txt) {
   transporte.request({
     url: window.GAIA_API_URL || "http://localhost:3000/api/chat",
     message: txt,
+    history:
+      SESSAO && SESSAO.perfil !== "visitante" ? HIST.slice(0, -1) : undefined,
     signal: controller ? controller.signal : undefined,
     onChunk: function (texto) {
       adicionarTextoTransmitido(id, texto);

@@ -85,6 +85,70 @@ test("sends text chunks before the Gemini stream completes", async () => {
   assert.equal(metrics.logical_result, "success");
 });
 
+test("validates and limits history to the seven latest messages plus the current one", async () => {
+  const originalStream = gemini.models.generateContentStream;
+  const history = Array.from({ length: 11 }, (_, index) => ({
+    role: index % 2 === 0 ? "user" : "model",
+    parts: [{ text: `mensagem ${index}` }],
+  }));
+  let receivedContents;
+  gemini.models.generateContentStream = async function* ({ contents }) {
+    receivedContents = contents;
+    yield { text: "Resposta" };
+  };
+
+  try {
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: "pergunta atual", history }),
+    });
+    assert.equal(response.status, 200);
+    await response.text();
+    assert.deepEqual(
+      receivedContents.map(({ role, parts }) => [role, parts[0].text]),
+      [
+        ["user", "mensagem 4"],
+        ["model", "mensagem 5"],
+        ["user", "mensagem 6"],
+        ["model", "mensagem 7"],
+        ["user", "mensagem 8"],
+        ["model", "mensagem 9"],
+        ["user", "mensagem 10"],
+        ["user", "pergunta atual"],
+      ]
+    );
+    assert.equal(receivedContents.length, 8);
+  } finally {
+    gemini.models.generateContentStream = originalStream;
+  }
+});
+
+test("rejects malformed history before calling Gemini", async () => {
+  const originalStream = gemini.models.generateContentStream;
+  let called = false;
+  gemini.models.generateContentStream = async function* () {
+    called = true;
+    yield { text: "Não deveria ser chamado" };
+  };
+
+  try {
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        message: "pergunta",
+        history: [{ role: "assistant", parts: [{ text: "inválida" }] }],
+      }),
+    });
+    assert.equal(response.status, 400);
+    assert.equal((await response.json()).success, false);
+    assert.equal(called, false);
+  } finally {
+    gemini.models.generateContentStream = originalStream;
+  }
+});
+
 test("resets provisional text before processing a tool call", async () => {
   const originalStream = gemini.models.generateContentStream;
   const originalRouteHandler = toolHandlers.consultar_rota;

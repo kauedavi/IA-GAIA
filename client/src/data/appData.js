@@ -46,6 +46,42 @@ var TIPOS = {
   transicao_vertical: "Escada / Plataforma",
 };
 
+// ── mural de avisos da tela de início ──
+// Conteúdo de demonstração (MVP): ainda não há painel do admin. O cartão de
+// contato é montado a partir de D.info, em renderAvisosInstitucionais().
+// Tipos: comunicado, feriado, dica, contato. Ações: { rotulo, rota } abre a
+// rota no mapa, { rotulo, pergunta } pergunta à GAIA, { rotulo, url } abre o link.
+var MURAL_DEMO = [
+  {
+    tipo: "comunicado",
+    titulo: "O MobTech chegou ao SENAI Anchieta!",
+    texto:
+      "A turma 1DEVM-A está apresentando seus projetos no Centro de Conectividade. Vá ver!",
+    // "auditorio" é o id do Centro de Conectividade no mapa
+    acoes: [{ rotulo: "Como chegar", rota: "auditorio" }],
+  },
+  {
+    tipo: "feriado",
+    titulo: "Feriado de Natal",
+    texto:
+      "Sexta-feira, 25/12, não haverá aulas e a unidade estará fechada. Boas festas!",
+    data: { dia: "25", mes: "DEZ" },
+  },
+  {
+    tipo: "dica",
+    titulo: "Dica da GAIA",
+    texto:
+      "Sabia que a GAIA te leva até qualquer sala? Pergunte “onde fica o Lab 16”.",
+    acoes: [{ rotulo: "Perguntar à GAIA", pergunta: "Onde fica o Lab 16?" }],
+  },
+  {
+    tipo: "dica",
+    titulo: "Biblioteca aos sábados",
+    texto: "A biblioteca também abre aos sábados, das 8h às 13h e das 14h às 17h.",
+    acoes: [{ rotulo: "Como chegar", rota: "biblioteca" }],
+  },
+];
+
 // ── dados da unidade (mapa: H.A.R.I 2.1 — planta oficial SN-109-PO01-AQ-EX-01, 2022, com as mudanças informadas pelos alunos) ──
 function exemplo() {
   return {

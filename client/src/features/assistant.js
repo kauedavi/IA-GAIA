@@ -345,45 +345,39 @@ function irPara(t) {
 function renderInicio() {
   renderAvisosInstitucionais();
 }
+// ── Mural de avisos (carrossel de papéis sobre a cortiça) ──
+var MURAL_INTERVALO_MS = 7000;
+var MURAL_ANIMAR_PREGAR = true; // false = troca com um fade simples
+var MURAL_GIROS = [-1.8, 1.4, -0.9, 2, -1.3, 1.1];
+var MURAL_ROTULOS = {
+  comunicado: "Comunicado",
+  feriado: "Feriado",
+  dica: "Dica",
+  contato: "Contato",
+};
+var mural = { itens: [], atual: 0, timer: null, emFoco: false, segurando: false };
+
 function renderAvisosInstitucionais() {
   var cx = $("listaAvisosInstitucionais");
   if (!cx) return;
 
-  function montarAvisos(avisos) {
-    if (!avisos.length) {
-      cx.innerHTML =
-        '<article class="inicio-aviso">' +
-        '<span class="inicio-aviso-icone" aria-hidden="true">' +
-        gaiaIcon("info") +
-        "</span>" +
-        '<span><b>A unidade está com os avisos em atualização</b>' +
-        '<small>Confira a agenda institucional para informações sobre horários, eventos e comunicados.</small></span>' +
-        '</article>';
-      return;
-    }
-
-    cx.innerHTML = avisos
-      .map(function (aviso) {
-        return (
-          '<article class="inicio-aviso">' +
-          '<span class="inicio-aviso-icone" aria-hidden="true">' +
-          gaiaIcon("info") +
-          "</span>" +
-          '<span><b>' + esc(aviso.titulo || "Aviso institucional") + '</b>' +
-          '<small>' + esc(aviso.descricao || "Novo comunicado da unidade.") + '</small></span>' +
-          '</article>'
-        );
-      })
-      .join("");
+  function avisoParaPapel(aviso) {
+    return {
+      tipo: "comunicado",
+      titulo: aviso.titulo || "Aviso institucional",
+      texto: aviso.descricao || aviso.texto || "Novo comunicado da unidade.",
+    };
   }
 
-  var avisosLocais = ((D && D.agenda) || []).filter(function (evento) {
-    return evento.tipo === "aviso";
-  });
-  montarAvisos(avisosLocais);
+  var avisosAgenda = ((D && D.agenda) || [])
+    .filter(function (evento) {
+      return evento.tipo === "aviso";
+    })
+    .map(avisoParaPapel);
+  montarMural(cx, avisosAgenda);
 
   // Em produção, defina window.GAIA_AVISOS_URL com a API que retorna
-  // objetos { titulo, descricao, data }. O aviso local permanece como fallback.
+  // objetos { titulo, descricao, data }. Eles entram no mural antes da demonstração.
   if (window.GAIA_AVISOS_URL) {
     fetch(window.GAIA_AVISOS_URL)
       .then(function (resposta) {
@@ -392,11 +386,258 @@ function renderAvisosInstitucionais() {
       })
       .then(function (dados) {
         var avisos = Array.isArray(dados) ? dados : dados.avisos;
-        if (Array.isArray(avisos)) montarAvisos(avisos);
+        if (Array.isArray(avisos) && avisos.length)
+          montarMural(cx, avisos.map(avisoParaPapel));
       })
-      .catch(function () {
-        montarAvisos(avisosLocais);
-      });
+      .catch(function () {});
+  }
+}
+
+function contatoMural() {
+  var I = (D && D.info) || {};
+  var tels = I.telefones || [];
+  var tel =
+    tels.filter(function (t) {
+      return !t.wa;
+    })[0] || tels[0];
+  if (!tel && !I.email) return null;
+  var acoes = [];
+  if (tel) acoes.push({ rotulo: "Ligar", url: "tel:" + tel.tel });
+  if (I.email) acoes.push({ rotulo: "Enviar e-mail", url: "mailto:" + I.email });
+  return {
+    tipo: "contato",
+    titulo: "Fale com a unidade",
+    linhas: [tel && tel.n, I.email].filter(Boolean),
+    acoes: acoes,
+  };
+}
+
+function montarMural(cx, extras) {
+  if (mural.timer) clearInterval(mural.timer);
+  mural.timer = null;
+  mural.itens = extras
+    .concat(typeof MURAL_DEMO !== "undefined" ? MURAL_DEMO : [], [contatoMural()])
+    .filter(Boolean);
+  mural.atual = 0;
+  mural.emFoco = false;
+  mural.segurando = false;
+
+  cx.innerHTML =
+    '<div class="mural" id="mural" role="region" aria-roledescription="carrossel" aria-label="Mural de avisos">' +
+    '<div class="mural-palco" id="muralPalco" aria-live="off"></div>' +
+    '<div class="mural-pontos" role="group" aria-label="Escolher aviso">' +
+    mural.itens
+      .map(function (item, i) {
+        return (
+          '<button type="button" class="mural-ponto" data-mural-ir="' +
+          i +
+          '" aria-label="Aviso ' +
+          (i + 1) +
+          " de " +
+          mural.itens.length +
+          ": " +
+          esc(MURAL_ROTULOS[item.tipo] || "Aviso") +
+          '"></button>'
+        );
+      })
+      .join("") +
+    "</div></div>";
+
+  var raiz = $("mural"),
+    palco = $("muralPalco");
+
+  raiz.querySelectorAll("[data-mural-ir]").forEach(function (b) {
+    b.onclick = function () {
+      irParaPapel(+b.dataset.muralIr, true);
+    };
+  });
+
+  palco.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-mural-acao]");
+    if (!b) return;
+    var item = mural.itens[mural.atual];
+    executarAcaoMural(item && item.acoes && item.acoes[+b.dataset.muralAcao]);
+  });
+
+  // deslizar o dedo para trocar de aviso
+  var inicioX = null;
+  palco.addEventListener("pointerdown", function (e) {
+    inicioX = e.target.closest("button") ? null : e.clientX;
+  });
+  palco.addEventListener("pointerup", function (e) {
+    if (inicioX === null) return;
+    var dx = e.clientX - inicioX;
+    inicioX = null;
+    if (Math.abs(dx) < 45) return;
+    irParaPapel(mural.atual + (dx < 0 ? 1 : -1), true);
+  });
+
+  raiz.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") irParaPapel(mural.atual - 1, true);
+    else if (e.key === "ArrowRight") irParaPapel(mural.atual + 1, true);
+  });
+
+  // pausa enquanto o usuário interage com o mural: mouse em cima, foco
+  // do teclado ou dedo segurando o papel
+  raiz.addEventListener("pointerdown", function () {
+    mural.segurando = true;
+  });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (tipo) {
+    raiz.addEventListener(tipo, function () {
+      if (!mural.segurando) return;
+      mural.segurando = false;
+      reiniciarAutoplay(); // ao soltar, o aviso fica o tempo inteiro antes de trocar
+    });
+  });
+  raiz.addEventListener("pointerenter", function (e) {
+    if (e.pointerType === "mouse") mural.emFoco = true;
+  });
+  raiz.addEventListener("pointerleave", function (e) {
+    if (e.pointerType === "mouse") mural.emFoco = false;
+  });
+  raiz.addEventListener("focusin", function () {
+    mural.emFoco = true;
+  });
+  raiz.addEventListener("focusout", function (e) {
+    if (!raiz.contains(e.relatedTarget)) mural.emFoco = false;
+  });
+
+  // todas as notas ficam empilhadas na mesma célula do grid e só a atual
+  // aparece: o mural assume a altura da nota mais alta e não muda a cada troca
+  mural.itens.forEach(function (item, i) {
+    palco.appendChild(criarPapel(item, i));
+  });
+  mostrarPapel(0, false);
+  reiniciarAutoplay();
+}
+
+function reiniciarAutoplay() {
+  if (mural.timer) clearInterval(mural.timer);
+  mural.timer = null;
+  var reduzir =
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduzir || mural.itens.length < 2) return;
+  mural.timer = setInterval(function () {
+    var palco = $("muralPalco");
+    if (!palco) {
+      clearInterval(mural.timer);
+      mural.timer = null;
+      return;
+    }
+    if (document.hidden || telaAtual !== "tInicio" || mural.emFoco || mural.segurando)
+      return;
+    irParaPapel(mural.atual + 1, false);
+  }, MURAL_INTERVALO_MS);
+}
+
+function irParaPapel(i, manual) {
+  var n = mural.itens.length;
+  if (!n) return;
+  i = ((i % n) + n) % n;
+  if (i === mural.atual) return;
+  mural.atual = i;
+  $("muralPalco").setAttribute("aria-live", manual ? "polite" : "off");
+  mostrarPapel(i, true);
+  if (manual) reiniciarAutoplay();
+}
+
+function criarPapel(item, i) {
+  var n = mural.itens.length;
+  var rotulo = MURAL_ROTULOS[item.tipo] || "Aviso";
+  var el = document.createElement("article");
+  el.className = "mural-papel mural-papel--" + item.tipo;
+  el.style.setProperty("--giro", MURAL_GIROS[i % MURAL_GIROS.length] + "deg");
+  el.setAttribute("aria-roledescription", "aviso");
+  el.setAttribute("aria-label", i + 1 + " de " + n + ": " + rotulo);
+  el.addEventListener("animationend", function (e) {
+    if (e.target === el) el.classList.remove("pregando", "surgindo");
+  });
+  el.innerHTML =
+    (item.tipo === "dica"
+      ? '<span class="mural-fita" aria-hidden="true"></span>'
+      : '<span class="mural-pino" aria-hidden="true"></span>') +
+    (item.data
+      ? '<span class="mural-calendario" aria-hidden="true"><small>' +
+        esc(item.data.mes) +
+        "</small><b>" +
+        esc(item.data.dia) +
+        "</b></span>"
+      : "") +
+    '<div class="mural-corpo">' +
+    '<span class="mural-etiqueta">' +
+    esc(rotulo) +
+    "</span>" +
+    '<b class="mural-titulo">' +
+    esc(item.titulo || rotulo) +
+    "</b>" +
+    (item.texto ? "<p>" + esc(item.texto) + "</p>" : "") +
+    (item.linhas
+      ? '<ul class="mural-linhas">' +
+        item.linhas
+          .map(function (l) {
+            return "<li>" + esc(l) + "</li>";
+          })
+          .join("") +
+        "</ul>"
+      : "") +
+    (item.acoes && item.acoes.length
+      ? '<div class="mural-acoes">' +
+        item.acoes
+          .map(function (a, k) {
+            return (
+              '<button type="button" class="mural-botao" data-mural-acao="' +
+              k +
+              '">' +
+              esc(a.rotulo) +
+              "</button>"
+            );
+          })
+          .join("") +
+        "</div>"
+      : "") +
+    "</div>";
+  return el;
+}
+
+function mostrarPapel(i, animar) {
+  var palco = $("muralPalco");
+  if (!palco) return;
+  palco.querySelectorAll(".mural-papel").forEach(function (papel, k) {
+    var eraAtivo = papel.classList.contains("ativo");
+    papel.classList.remove("pregando", "surgindo", "saindo");
+    if (k === i) {
+      papel.classList.add("ativo");
+      papel.removeAttribute("aria-hidden");
+      if (animar) {
+        void papel.offsetWidth; // reinicia a animação se a nota já animou antes
+        papel.classList.add(MURAL_ANIMAR_PREGAR ? "pregando" : "surgindo");
+      }
+    } else {
+      papel.classList.remove("ativo");
+      papel.setAttribute("aria-hidden", "true");
+      if (eraAtivo && animar) papel.classList.add("saindo");
+    }
+  });
+
+  $("mural")
+    .querySelectorAll("[data-mural-ir]")
+    .forEach(function (b) {
+      var ativo = +b.dataset.muralIr === i;
+      b.classList.toggle("on", ativo);
+      if (ativo) b.setAttribute("aria-current", "true");
+      else b.removeAttribute("aria-current");
+    });
+}
+
+function executarAcaoMural(acao) {
+  if (!acao) return;
+  if (acao.rota) mostrarRota(acao.rota);
+  else if (acao.pergunta) {
+    irPara("tGaia");
+    enviar(acao.pergunta);
+  } else if (acao.url) {
+    if (/^(tel|mailto):/.test(acao.url)) window.location.href = acao.url;
+    else abrirUrl(acao.url);
   }
 }
 document.querySelectorAll("[data-inicio]").forEach(function (botao) {

@@ -660,11 +660,36 @@ nav button.on svg {
   outline-offset: 3px;
 }
 
+.inicio-imagem-card picture,
 .inicio-imagem-card img {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.inicio-imagem-card img {
   object-fit: cover;
+}
+
+/* celular: cards com arte própria (card-*-mob.png), um embaixo do outro.
+   Até 599px: a partir de 600px (tablets pequenos) fica o layout lado a lado.
+   A margem negativa avança sobre o respiro da tela para a arte ficar maior. */
+@media (max-width: 599px) {
+  .inicio-destaques {
+    margin-left: -8px;
+    margin-right: -8px;
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+
+  .inicio-imagem-card[data-inicio="tGaia"],
+  .inicio-imagem-card[data-inicio="tMapa"] {
+    grid-column: 1;
+    aspect-ratio: 1024 / 571;
+  }
 }
 
 .inicio-secao {
@@ -681,6 +706,10 @@ nav button.on svg {
 .inicio-avisos {
   display: grid;
   gap: 10px;
+}
+
+.inicio-avisos > .mural {
+  grid-column: 1 / -1;
 }
 
 .inicio-aviso {
@@ -734,6 +763,357 @@ nav button.on svg {
   color: var(--tx2);
   line-height: 1.45;
 }
+
+/* ── Mural de avisos: cortiça estilizada + papéis em carrossel ── */
+.mural {
+  --cortica-a: #5a4531;
+  --cortica-b: #3a2c1f;
+  --moldura: #1f1812;
+  --papel-tx: #231d18;
+  --papel-tx2: #5b5149;
+  position: relative;
+  border: 4px solid var(--moldura);
+  border-radius: var(--r);
+  padding: 18px 16px 4px;
+  background:
+    radial-gradient(circle at 30% 30%, rgba(255, 214, 160, 0.09) 0 0.8px, transparent 1.4px) 0 0 / 7px 7px,
+    radial-gradient(circle at 70% 60%, rgba(0, 0, 0, 0.28) 0 1px, transparent 1.7px) 2px 3px / 9px 9px,
+    radial-gradient(circle at 50% 50%, rgba(255, 200, 140, 0.06) 0 1.4px, transparent 2.2px) 5px 1px / 13px 13px,
+    radial-gradient(ellipse at 50% 40%, var(--cortica-a), var(--cortica-b));
+  box-shadow:
+    inset 0 2px 22px rgba(0, 0, 0, 0.6),
+    0 0 0 1px var(--linha);
+  overflow: hidden;
+  contain: layout paint;
+  -webkit-touch-callout: none;
+}
+
+:root[data-tema="claro"] .mural {
+  --cortica-a: #c49a6c;
+  --cortica-b: #a37a4e;
+  --moldura: #6e5236;
+  box-shadow:
+    inset 0 2px 18px rgba(60, 35, 10, 0.35),
+    0 10px 24px rgba(80, 40, 20, 0.18);
+}
+
+.mural-palco {
+  position: relative;
+  display: grid;
+  min-height: 128px;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+/* folhas "da pilha" aparecendo por trás do aviso atual */
+.mural-palco::before,
+.mural-palco::after {
+  content: "";
+  position: absolute;
+  inset: 5px 3px 2px 6px;
+  border-radius: 3px;
+  background: #e6dfd3;
+  box-shadow: 0 6px 12px rgba(0, 0, 0, 0.35);
+  transform: rotate(3.2deg);
+}
+
+.mural-palco::after {
+  background: #d8f0e4;
+  transform: rotate(-2.6deg) translate(-4px, 4px);
+}
+
+.mural-papel {
+  --giro: 0deg;
+  --pino: #e30613;
+  position: relative;
+  z-index: 1;
+  grid-area: 1 / 1;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 16px 16px 14px;
+  border-radius: 3px;
+  background: #fbfaf6;
+  color: var(--papel-tx);
+  transform: rotate(var(--giro));
+  visibility: hidden;
+  box-shadow:
+    0 1px 1px rgba(0, 0, 0, 0.18),
+    0 10px 18px rgba(0, 0, 0, 0.4);
+}
+
+.mural-corpo {
+  min-width: 0;
+  flex: 1;
+}
+
+.mural-etiqueta {
+  display: inline-block;
+  margin-bottom: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pino);
+}
+
+.mural-titulo {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.mural-papel p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--papel-tx2);
+  line-height: 1.4;
+}
+
+.mural-linhas {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.mural-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.mural-botao {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background: var(--papel-tx);
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+
+.mural-botao:hover {
+  transform: translateY(-1px);
+}
+
+.mural-botao:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* tipos de papel */
+.mural-papel--comunicado {
+  border-top: 6px solid var(--pri);
+}
+
+.mural-papel--comunicado .mural-botao {
+  background: var(--pri);
+}
+
+.mural-papel--feriado {
+  --pino: #15803d;
+  background:
+    repeating-linear-gradient(-45deg, #c81d25 0 8px, #fbfaf6 8px 16px, #15803d 16px 24px, #fbfaf6 24px 32px) top / 100% 6px no-repeat,
+    #fbfaf6;
+}
+
+.mural-calendario {
+  flex: 0 0 auto;
+  width: 48px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  text-align: center;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12), 0 3px 6px rgba(0, 0, 0, 0.12);
+}
+
+.mural-calendario small,
+.mural-calendario b {
+  display: block;
+}
+
+.mural-calendario small {
+  padding: 2px 0;
+  background: #c81d25;
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.mural-calendario b {
+  padding: 3px 0 5px;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.mural-papel--dica {
+  --pino: #8a5a00;
+  background: linear-gradient(170deg, #ffe680 0%, #ffd84d 70%, #f5c73a 100%);
+}
+
+/* canto dobrado: a metade de fora imita a cortiça por trás */
+.mural-papel--dica::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(135deg, #d4a420 50%, var(--cortica-b) 50%);
+  box-shadow: -2px -2px 4px rgba(0, 0, 0, 0.12);
+}
+
+.mural-papel--dica p {
+  color: #5a4710;
+}
+
+.mural-papel--contato {
+  --pino: #27272a;
+  background: #f3f1ec;
+  border-left: 6px solid #27272a;
+}
+
+/* alfinete e fita adesiva */
+.mural-pino {
+  position: absolute;
+  top: -7px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.85) 0 2px, var(--pino) 4px, color-mix(in srgb, var(--pino) 55%, #000) 100%);
+  box-shadow: 3px 5px 4px rgba(0, 0, 0, 0.45);
+  transform: translateX(-50%);
+}
+
+.mural-fita {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 76px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  transform: translateX(-50%) rotate(-4deg);
+}
+
+/* pontos de navegação (área de toque de 24px, ponto visível menor) */
+.mural-pontos {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  margin-top: 6px;
+}
+
+.mural-ponto {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.mural-ponto::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.4);
+  transition:
+    width var(--motion-normal) var(--motion-ease),
+    background var(--motion-normal) var(--motion-ease);
+}
+
+.mural-ponto.on::before {
+  width: 18px;
+  background: var(--pri);
+}
+
+.mural-ponto:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+  border-radius: 999px;
+}
+
+/* animações de troca */
+.mural-papel.pregando {
+  animation: muralPregar 560ms var(--motion-ease) both;
+}
+
+.mural-papel.pregando .mural-pino {
+  animation: muralEspetar 260ms 420ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+
+.mural-papel.surgindo {
+  animation: muralSurgir var(--motion-normal) var(--motion-ease) both;
+}
+
+.mural-papel.ativo,
+.mural-papel.saindo {
+  visibility: visible;
+}
+
+.mural-papel.ativo {
+  z-index: 2;
+}
+
+.mural-papel.saindo {
+  z-index: 1;
+  pointer-events: none;
+  animation: muralSair 300ms var(--motion-ease-in) both;
+}
+
+@keyframes muralPregar {
+  0% {
+    opacity: 0;
+    transform: translateY(-34px) scale(1.06) rotate(calc(var(--giro) + 5deg));
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(3px) scale(0.995) rotate(calc(var(--giro) - 0.6deg));
+  }
+  100% {
+    transform: rotate(var(--giro));
+  }
+}
+
+@keyframes muralEspetar {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -16px) scale(1.6);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+@keyframes muralSurgir {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes muralSair {
+  to {
+    opacity: 0;
+    transform: translateY(16px) scale(0.97) rotate(calc(var(--giro) - 4deg));
+  }
+}
+
 
 .inicio-card {
   min-height: 112px;

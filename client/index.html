@@ -74,17 +74,22 @@
       <div class="inicio-destaques">
         <button class="inicio-imagem-card" type="button" data-inicio="tGaia"
           aria-label="Falar com G.A.I.A">
-          <img src="src/img/card-chat-gaia.png" alt="Falar com G.A.I.A." />
+          <picture>
+            <source media="(max-width: 599px)" srcset="src/img/card-chat-mob.png" />
+            <img src="src/img/card-chat-gaia.png" alt="Falar com G.A.I.A." />
+          </picture>
         </button>
         <button class="inicio-imagem-card" type="button" data-inicio="tMapa"
           aria-label="Ver mapa da escola">
-          <img src="src/img/card-mapa.png" alt="Ver mapa da escola" />
+          <picture>
+            <source media="(max-width: 599px)" srcset="src/img/card-mapa-mob.png" />
+            <img src="src/img/card-mapa.png" alt="Ver mapa da escola" />
+          </picture>
         </button>
       </div>
 
-      <section class="inicio-secao" aria-labelledby="tituloAvisosInstitucionais">
-        <h2 id="tituloAvisosInstitucionais">Avisos institucionais</h2>
-        <div id="listaAvisosInstitucionais" class="inicio-avisos" aria-live="polite"></div>
+      <section class="inicio-secao" aria-label="Avisos institucionais">
+        <div id="listaAvisosInstitucionais" class="inicio-avisos"></div>
       </section>
 
       <section class="inicio-secao" aria-labelledby="tituloOutrasOpcoes">

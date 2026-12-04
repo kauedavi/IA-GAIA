@@ -49,7 +49,7 @@ function renderUnidade() {
     '</div><div class="ds">E-mail da unidade · Instagram ' +
     esc(I.instagram) +
     "</div></div></div>" +
-    '</div><h3>Horários de atendimento</h3><div class="card">' +
+    '</div><h3>Atendimento da unidade</h3><div class="nota">Informações locais de funcionamento; não são a grade de aulas.</div><div class="card">' +
     I.horarios
       .map(function (x) {
         return (

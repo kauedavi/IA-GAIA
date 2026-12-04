@@ -1,8 +1,8 @@
-import { getHorarios } from "../../services/spreadsheetService.js";
+import { querySchedules } from "../../services/scheduleQueryService.js";
 
 export const horariosDeclaration = {
   name: "consultar_horarios",
-  description: "Consulta aulas cadastradas por turma, dia ou sala na planilha atualizada.",
+  description: "Consulta aulas por turma, dia ou sala no Supabase configurado ou na planilha local.",
   parametersJsonSchema: {
     type: "object",
     properties: {
@@ -13,17 +13,11 @@ export const horariosDeclaration = {
   }
 };
 
-export function consultarHorarios({ turma, dia, sala } = {}, metrics) {
-  const horarios = getHorarios({ turma, dia, sala }, metrics).map(
-    ({ turma, dia, inicio, fim, disciplina, professor, sala }) => ({
-      turma,
-      dia,
-      inicio,
-      fim,
-      disciplina,
-      professor,
-      sala,
-    })
-  );
-  return { encontrados: horarios.length, horarios };
+export async function consultarHorarios({ turma, dia, sala } = {}, metrics) {
+  const horarios = await querySchedules({ turma, dia, sala }, metrics);
+
+  return {
+    encontrados: horarios.length,
+    horarios,
+  };
 }

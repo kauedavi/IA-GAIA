@@ -843,17 +843,28 @@ function renderRota() {
     else if (para.dica)
       h +=
         '<div class="nota" style="margin-top:8px">' + esc(para.dica) + "</div>";
-    var aulasAqui = D.aulas.filter(function (a) {
+    var aulasAqui = horariosDaFonte().filter(function (a) {
       return a.sala === para.id && a.tipo !== "intervalo";
+    }).sort(function (a, b) {
+      return a.dia - b.dia || min(a.inicio) - min(b.inicio);
     });
     if (aulasAqui.length)
       h +=
         '<div class="nota" style="margin-top:8px"><b>Aulas aqui:</b> ' +
         aulasAqui
+          .slice(0, 5)
           .map(function (a) {
-            return esc(DIAS_C[a.dia] + " " + a.inicio + " " + a.disciplina);
+            return esc(
+              DIAS_C[a.dia] +
+                " " +
+                a.inicio +
+                " " +
+                a.disciplina +
+                (a.turma ? " · " + a.turma : ""),
+            );
           })
           .join(" · ") +
+        (aulasAqui.length > 5 ? " · …" : "") +
         "</div>";
     h += "</div>";
   } else

@@ -156,7 +156,7 @@ function conflitos(ev) {
     i = min(ev.inicio),
     f = min(ev.fim),
     out = [];
-  D.aulas.forEach(function (a) {
+  horariosDaFonte().forEach(function (a) {
     if (
       a.sala === ev.sala &&
       +a.dia === d &&

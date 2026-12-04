@@ -186,6 +186,18 @@ npm run db:verify   # integrity_check e contagem por tabela
 
 As 19 consultas de conferência rodam no `npm test` (`server/test/horariosDatabase.test.js`). Sem o `.db` populado, esse bloco é **pulado** em vez de falhar, para um clone novo passar nos testes sem a planilha.
 
+### Estrutura no Supabase
+
+`supabase/migrations/0002_academic_map.sql` cria separadamente as tabelas de cursos, turmas, disciplinas, professores, ambientes, horários e mapa. A migração mantém grupos `T1`/`T2` e a chave única `(turma_id, dia_semana, numero_aula, grupo)`. Os dados públicos têm leitura por `anon`/`authenticated`; gravações ficam restritas a `service_role`.
+
+Rode-a no SQL Editor depois de `0001_profiles.sql`. Ela cria apenas o schema: não importa o SQLite nem os dados de cursos/mapa. Os lugares navegáveis usam a fonte ativa `client/src/data/appData.js` e ficam separados dos ambientes simples; o vínculo de uma turma a um curso permanece opcional porque a grade não fornece essa relação estruturada. A referência `hall` do grafo é preservada sem chave estrangeira, pois consta nas arestas da fonte mas não em `rede.nos`.
+
+Para carregar a grade atual, execute `supabase/seeds/0001_schedule_data.sql` no SQL Editor depois da migração `0002_academic_map.sql`. O seed, exportado do SQLite, insere/atualiza 13 turmas, 35 disciplinas, 22 professores, 24 ambientes e 348 horários sem apagar registros existentes. Ele não popula cursos nem tabelas do mapa.
+
+Com `SUPABASE_URL` e `SUPABASE_ANON_KEY` configurados no servidor e os horários carregados, a ferramenta `consultar_horarios` consulta o Supabase por turma, dia e sala. Sem as duas variáveis, mantém a planilha local; erros do Supabase não acionam fallback silencioso. A consulta usa somente a chave pública e a política de leitura, nunca `service_role`. `consultar_rota` continua usando os dados locais do mapa até que eles sejam carregados no banco.
+
+As telas Horários e Agora consultam o mesmo serviço pelo endpoint `GET /api/horarios`; o cliente não acessa o Supabase diretamente nem recebe chaves. Alunos escolhem explicitamente a turma/grupo, enquanto professores podem alternar entre suas aulas e a grade completa. A tela Unidade mantém localmente os horários de atendimento, identificados como diferentes da grade de aulas; o catálogo e o mapa local também são preservados. A grade fictícia só é usada quando `GAIA_DEMO_MODE` é explicitamente ativado.
+
 ## Executar a aplicação
 
 ### Backend

@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import { authRoutes } from "./src/routes/authRoutes.js";
 import { chatRoutes } from "./src/routes/chatRoutes.js";
+import { scheduleRoutes } from "./src/routes/scheduleRoutes.js";
 import { spreadsheetRoutes } from "./src/routes/spreadsheetRoutes.js";
 import { latencyMetrics } from "./src/middleware/latencyMetrics.js";
 
@@ -40,6 +41,7 @@ app.use(express.json({ limit: "32kb" }));
 app.get("/health", (_req, res) => res.json({ success: true, data: { status: "ok" } }));
 app.use("/api", authRoutes);
 app.use("/api", chatRoutes);
+app.use("/api", scheduleRoutes);
 app.use("/api", spreadsheetRoutes);
 app.use((error, req, res, _next) => {
   const status = [400, 401, 403, 404, 429, 500, 503].includes(error.status) ? error.status : 500;

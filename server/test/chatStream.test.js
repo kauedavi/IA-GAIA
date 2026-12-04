@@ -89,11 +89,11 @@ test("resets provisional text before processing a tool call", async () => {
   const originalStream = gemini.models.generateContentStream;
   const originalRouteHandler = toolHandlers.consultar_rota;
   let calls = 0;
-  toolHandlers.consultar_rota = () => ({
+  toolHandlers.consultar_rota = async () => ({
     action: { type: "NAVIGATE_TO_ROOM", roomId: "sala-304" },
     result: "ok",
   });
-  gemini.models.generateContentStream = async function* () {
+  gemini.models.generateContentStream = async function* ({ contents }) {
     calls += 1;
     if (calls === 1) {
       yield { text: "rascunho" };
@@ -109,6 +109,7 @@ test("resets provisional text before processing a tool call", async () => {
       };
       return;
     }
+    assert.equal(contents.at(-1)?.parts?.[0]?.functionResponse?.response?.result, "ok");
     yield { text: "A sala fica no bloco A." };
   };
 

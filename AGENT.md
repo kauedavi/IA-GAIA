@@ -140,7 +140,8 @@ Respeite esta divisão:
 
 ### Planilhas e dados
 
-- A fonte operacional atual é uma planilha `.xlsx`, `.xls` ou `.csv`.
+- A fonte operacional de horários é o Supabase quando `SUPABASE_URL` e `SUPABASE_ANON_KEY` estão configurados no servidor; sem ambas, `consultar_horarios` mantém a planilha como fallback local.
+- Salas e cursos informativos continuam vindo da planilha/dados estáticos; o mapa de navegação continua em `client/src/data/appData.js`.
 - Use `spreadsheetService.js` como fonte central dos dados carregados.
 - Normalize nomes de abas e colunas sem alterar a identificação oficial.
 - Preserve o comportamento de fallback de salas apenas quando não houver correspondência na planilha.
@@ -151,9 +152,9 @@ Respeite esta divisão:
 
 ### SQLite
 
-O SQLite guarda a grade de horários importada da planilha, em cinco tabelas (`turmas`, `disciplinas`, `professores`, `ambientes`, `horarios`). Ele **não** é a fonte que o app consulta: `agent/tools/horariosTool.js` usa `spreadsheetService.js`, porque a planilha também alimenta salas e cursos (`gpsTool`, `localRoomIntent`) e tem o fluxo de upload e recarga a quente.
+O SQLite guarda a grade de horários importada da planilha, em cinco tabelas (`turmas`, `disciplinas`, `professores`, `ambientes`, `horarios`). Ele **não** é a fonte consultada pela ferramenta: `agent/tools/horariosTool.js` consulta o Supabase quando configurado e usa `spreadsheetService.js` no modo local. A ferramenta de rota, `gpsTool`, e as consultas de dados estáticos continuam usando a planilha/mapa local.
 
-O schema existe como protótipo do que vai para o Postgres do Supabase. Não troque o serviço da planilha pelo do banco sem antes resolver três coisas: o upload precisa disparar o importador, `findSchedules` precisa aceitar o parâmetro `metrics` que `getHorarios` usa para `schedule_cache_hits`, e salas e cursos precisam de origem equivalente.
+O schema SQLite é protótipo do Postgres do Supabase; `supabase/migrations/0002_academic_map.sql` cria as tabelas de consulta, mas não importa registros. Não substitua as fontes locais de mapa/cursos nem o fluxo de planilha/upload até que haja carga e sincronização equivalentes. A consulta Supabase usa apenas `SUPABASE_ANON_KEY` com leitura pública; nunca exponha `SUPABASE_SERVICE_ROLE_KEY` no cliente ou APK.
 
 - Centralize o acesso ao banco no módulo `database.js`.
 - Use consultas parametrizadas.

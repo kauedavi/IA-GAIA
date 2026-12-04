@@ -10,6 +10,20 @@ import { reloadSpreadsheet } from "../src/services/spreadsheetService.js";
 
 const temporaryDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "gaia-agent-tools-"));
 const spreadsheetPath = path.join(temporaryDirectory, "schedule.xlsx");
+const originalSupabaseEnv = {
+  url: process.env.SUPABASE_URL,
+  anonKey: process.env.SUPABASE_ANON_KEY,
+  serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+};
+
+function restoreSupabaseEnv() {
+  if (originalSupabaseEnv.url === undefined) delete process.env.SUPABASE_URL;
+  else process.env.SUPABASE_URL = originalSupabaseEnv.url;
+  if (originalSupabaseEnv.anonKey === undefined) delete process.env.SUPABASE_ANON_KEY;
+  else process.env.SUPABASE_ANON_KEY = originalSupabaseEnv.anonKey;
+  if (originalSupabaseEnv.serviceRoleKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  else process.env.SUPABASE_SERVICE_ROLE_KEY = originalSupabaseEnv.serviceRoleKey;
+}
 
 function writeSchedules(schedules) {
   const workbook = XLSX.utils.book_new();
@@ -33,6 +47,8 @@ function writeSchedules(schedules) {
 }
 
 before(() => {
+  delete process.env.SUPABASE_URL;
+  delete process.env.SUPABASE_ANON_KEY;
   const schedules = Array.from({ length: 40 }, (_, index) => ({
     turma: `T-${index + 1}`,
     dia: "Segunda",
@@ -47,11 +63,12 @@ before(() => {
 
 after(() => {
   reloadSpreadsheet(path.join(temporaryDirectory, "missing.xlsx"));
+  restoreSupabaseEnv();
   fs.rmSync(temporaryDirectory, { recursive: true, force: true });
 });
 
-test("returns every matching schedule with answer fields only", () => {
-  const result = consultarHorarios();
+test("returns every matching schedule with answer fields only", async () => {
+  const result = await consultarHorarios();
 
   assert.equal(result.encontrados, 40);
   assert.equal(result.horarios.length, 40);
@@ -79,17 +96,17 @@ test("returns every matching schedule with answer fields only", () => {
   assert.ok(Buffer.byteLength(JSON.stringify(result)) < Buffer.byteLength(fullRowsPayload));
 });
 
-test("returns an explicit empty schedule result without truncation metadata", () => {
-  assert.deepEqual(consultarHorarios({ turma: "inexistente" }), {
+test("returns an explicit empty schedule result without truncation metadata", async () => {
+  assert.deepEqual(await consultarHorarios({ turma: "inexistente" }), {
     encontrados: 0,
     horarios: [],
   });
 });
 
-test("reuses repeated schedule results and invalidates them after a spreadsheet reload", () => {
+test("reuses repeated schedule results and invalidates them after a spreadsheet reload", async () => {
   const metrics = {};
-  const firstResult = consultarHorarios({ turma: "T-1" }, metrics);
-  const cachedResult = consultarHorarios({ turma: "t-1" }, metrics);
+  const firstResult = await consultarHorarios({ turma: "T-1" }, metrics);
+  const cachedResult = await consultarHorarios({ turma: "t-1" }, metrics);
 
   assert.deepEqual(cachedResult, firstResult);
   assert.equal(metrics.schedule_cache_misses, 1);
@@ -108,11 +125,95 @@ test("reuses repeated schedule results and invalidates them after a spreadsheet 
   }]);
 
   const refreshedMetrics = {};
-  const refreshedResult = consultarHorarios({ turma: "T-1" }, refreshedMetrics);
+  const refreshedResult = await consultarHorarios({ turma: "T-1" }, refreshedMetrics);
   assert.equal(refreshedResult.horarios[0].disciplina, "Disciplina atualizada");
   assert.ok(!refreshedResult.horarios.some(({ disciplina }) => disciplina === "Disciplina 1"));
   assert.equal(refreshedMetrics.schedule_cache_misses, 1);
   assert.equal(refreshedMetrics.schedule_cache_hits || 0, 0);
+});
+
+test("uses Supabase schedules when configured without sending an admin key", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalEnv = {
+    url: process.env.SUPABASE_URL,
+    anonKey: process.env.SUPABASE_ANON_KEY,
+    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  };
+  let requestUrl;
+  let requestHeaders;
+  process.env.SUPABASE_URL = "https://gaia-test.supabase.co";
+  process.env.SUPABASE_ANON_KEY = "sb_publishable_test";
+  process.env.SUPABASE_SERVICE_ROLE_KEY = "service-role-secret";
+  globalThis.fetch = async (url, options) => {
+    requestUrl = new URL(url);
+    requestHeaders = options.headers;
+    return {
+      ok: true,
+      status: 200,
+      headers: { get: () => "0-1/2" },
+      json: async () => [
+        {
+          dia_semana: 1,
+          grupo: "T1",
+          inicio: "13:25:00",
+          fim: "14:10:00",
+          turmas: { codigo: "1DEVM-A", nome: "Desenvolvimento de Sistemas (1DEVM-A)" },
+          disciplinas: { codigo: "FEE", nome: "Fundamentos de Eletrônica" },
+          professores: { nome: "Professora Exemplo" },
+          ambientes: { nome: "Lab.05" },
+        },
+        {
+          dia_semana: 1,
+          grupo: "T2",
+          inicio: "13:25:00",
+          fim: "14:10:00",
+          turmas: { codigo: "1DEVM-A", nome: "Desenvolvimento de Sistemas (1DEVM-A)" },
+          disciplinas: { codigo: "FEE", nome: "Fundamentos de Eletrônica" },
+          professores: { nome: "Professora Exemplo" },
+          ambientes: { nome: "Lab.15" },
+        },
+      ],
+    };
+  };
+
+  try {
+    const result = await consultarHorarios({
+      turma: "1devm-a",
+      dia: "segunda-feira",
+      sala: "Laboratório 5",
+    });
+
+    assert.deepEqual(result, {
+      encontrados: 1,
+      horarios: [{
+        turma: "Desenvolvimento de Sistemas (1DEVM-A) T1",
+        dia: "Segunda-feira",
+        inicio: "13:25",
+        fim: "14:10",
+        disciplina: "FEE",
+        professor: "Professora Exemplo",
+        sala: "Lab.05",
+      }],
+    });
+    assert.equal(requestUrl.pathname, "/rest/v1/horarios");
+    assert.equal(requestUrl.searchParams.get("dia_semana"), "eq.1");
+    assert.equal(requestHeaders.apikey, "sb_publishable_test");
+    assert.equal(requestHeaders.Authorization, undefined);
+    assert.ok(!JSON.stringify(requestHeaders).includes("service-role-secret"));
+
+    globalThis.fetch = async () => ({ ok: false, status: 500 });
+    await assert.rejects(consultarHorarios(), {
+      code: "supabase_schedule_http_error",
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalEnv.url === undefined) delete process.env.SUPABASE_URL;
+    else process.env.SUPABASE_URL = originalEnv.url;
+    if (originalEnv.anonKey === undefined) delete process.env.SUPABASE_ANON_KEY;
+    else process.env.SUPABASE_ANON_KEY = originalEnv.anonKey;
+    if (originalEnv.serviceRoleKey === undefined) delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+    else process.env.SUPABASE_SERVICE_ROLE_KEY = originalEnv.serviceRoleKey;
+  }
 });
 
 test("keeps the navigation action while returning only route details for the model", () => {

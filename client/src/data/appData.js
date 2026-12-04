@@ -1241,7 +1241,7 @@ function exemplo() {
         "labmanuf",
       ],
     },
-    aulas: [
+    aulas: window.GAIA_DEMO_MODE === true ? [
       {
         id: "a1",
         dia: 1,
@@ -1392,7 +1392,7 @@ function exemplo() {
         sala: "lab18",
         tipo: "aula",
       },
-    ],
+    ] : [],
     agenda: [],
   };
 }

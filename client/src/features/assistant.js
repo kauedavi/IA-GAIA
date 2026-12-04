@@ -329,7 +329,10 @@ function irPara(t) {
   });
   $("fab").classList.toggle(
     "on",
-    (t === "tHorarios" && podeEditarGrade()) || t === "tAgenda",
+    (t === "tHorarios" &&
+      window.GAIA_DEMO_MODE === true &&
+      podeEditarGrade()) ||
+      t === "tAgenda",
   );
   if (t === "tMapa") desenharMapa();
   if (t === "tHorarios") renderHorarios();
@@ -424,6 +427,18 @@ window.gaiaVoltar = function () {
 
 // ═════ INÍCIO ═════
 function renderAgora() {
+  if (
+    window.GAIA_DEMO_MODE !== true &&
+    HORARIOS_STATUS === "idle"
+  ) {
+    carregarHorariosOficiais()
+      .then(function () {
+        if (telaAtual === "tGaia") renderAgora();
+      })
+      .catch(function () {
+        if (telaAtual === "tGaia") renderAgora();
+      });
+  }
   $("subUnidade").textContent = D.unidade || "Seu guia no SENAI";
   var s = situacao(),
     h = "",
@@ -476,11 +491,40 @@ function renderAgora() {
           "')\">Ir</button>"
         : "") +
       "</div>";
-  } else
+  } else if (
+    window.GAIA_DEMO_MODE !== true &&
+    (HORARIOS_STATUS === "idle" || HORARIOS_STATUS === "loading")
+  )
     h =
       '<div class="agora"><div class="ic">' +
       icone("relogio") +
-      '</div><div><div class="tt">Sem aulas cadastradas</div><div class="ds">Cadastre sua grade na aba Horários.</div></div></div>';
+      '</div><div class="tt">Carregando a grade oficial…</div></div>';
+  else if (
+    window.GAIA_DEMO_MODE !== true &&
+    HORARIOS_STATUS === "error"
+  )
+    h =
+      '<div class="agora"><div class="ic">' +
+      icone("relogio") +
+      '</div><div class="tt">Grade oficial indisponível. Tente novamente na tela Horários.</div></div>';
+  else if (
+    window.GAIA_DEMO_MODE !== true &&
+    perfil() !== "professor" &&
+    !CFG.horariosTurma
+  )
+    h =
+      '<div class="agora"><div class="ic">' +
+      icone("relogio") +
+      '</div><div class="tt">Selecione sua turma na tela Horários para ver a próxima aula.</div></div>';
+  else
+    h =
+      '<div class="agora"><div class="ic">' +
+      icone("relogio") +
+      '</div><div><div class="tt">Sem aulas cadastradas</div><div class="ds">' +
+      (window.GAIA_DEMO_MODE === true
+        ? "Cadastre sua grade na aba Horários."
+        : "A grade exibida vem da fonte oficial do servidor.") +
+      "</div></div></div>";
   var pf = perfil();
   if (pf === "empresa" || pf === "visitante") {
     var rec = D.info.horarios[0] || {};
@@ -790,7 +834,9 @@ function contexto() {
       apelidos: x.apelidos || "",
     };
   });
-  var aulas = D.aulas
+  var aulasDaFonte =
+    window.GAIA_DEMO_MODE === true ? D.aulas : horariosSelecionados();
+  var aulas = aulasDaFonte
     .slice()
     .sort(function (a, b) {
       return a.dia - b.dia || min(a.inicio) - min(b.inicio);
@@ -909,7 +955,9 @@ function contexto() {
     "\nSALAS (JSON): " +
     JSON.stringify(salas) +
     "\n\nGRADE DE AULAS:\n" +
-    aulas.join("\n") +
+    (window.GAIA_DEMO_MODE === true
+      ? aulas.join("\n")
+      : "Consulte a ferramenta consultar_horarios; não use horários locais ou exemplos.") +
     (ag.length ? "\n\nAGENDA:\n" + ag.join("\n") : "")
   );
 }
@@ -1002,11 +1050,19 @@ window.gaiaResposta = function (id, js) {
   if (!r.ok) {
     marcarIa(false);
     HIST.pop();
-    var l = local(p.txt);
+    var consultaGrade = window.GAIA_DEMO_MODE !== true && perguntaSobreGrade(p.txt);
+    var l = consultaGrade
+      ? { texto: "Não consegui consultar a grade oficial agora. Verifique a conexão e tente novamente." }
+      : local(p.txt);
     var motivo = /failed to fetch|networkerror|load failed/i.test(r.erro || "")
       ? "sem conexão com o servidor"
       : r.erro || "erro";
-    responder(l, "IA indisponível (" + motivo + ") · respondi no modo offline");
+    responder(
+      l,
+      consultaGrade
+        ? "Grade oficial indisponível (" + motivo + ")"
+        : "IA indisponível (" + motivo + ") · respondi no modo offline",
+    );
     return;
   }
   var t = String(r.texto || "").trim(),
@@ -1030,6 +1086,25 @@ window.gaiaResposta = function (id, js) {
 };
 
 // ── modo offline: entende as perguntas mais comuns sobre salas e horários ──
+function perguntaSobreGrade(texto) {
+  var consulta = norm(texto);
+  if (
+    /\b(atendimento|biblioteca|secretaria|recepcao|unidade)\b/.test(consulta) &&
+    /\b(horario|abre|fecha|funciona|funcionamento)\b/.test(consulta)
+  ) {
+    return false;
+  }
+  return (
+    /\b(aula|aulas|grade|turma|disciplina|professor|professora|intervalo|recreio)\b/.test(
+      consulta,
+    ) ||
+    /\b(proxima aula|minha proxima|qual aula|que aula|primeira aula|ultima aula)\b/.test(
+      consulta,
+    ) ||
+    /\bhorarios?\b/.test(consulta)
+  );
+}
+
 function acharSala(q) {
   var nq = " " + norm(q) + " ",
     melhor = null,
@@ -1095,7 +1170,7 @@ function acharAula(q) {
   var nq = " " + norm(q) + " ",
     melhor = null,
     mp = 0;
-  D.aulas.forEach(function (a) {
+  horariosDaFonte().forEach(function (a) {
     if (a.tipo === "intervalo") return;
     var pts = 0;
     norm(a.disciplina)

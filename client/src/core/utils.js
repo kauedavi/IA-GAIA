@@ -119,7 +119,11 @@ function fmtDur(m) {
   return h + "h" + (r ? String(r).padStart(2, "0") : "");
 }
 function aulasDoDia(d) {
-  return D.aulas
+  var aulas =
+    typeof horariosSelecionados === "function"
+      ? horariosSelecionados()
+      : D.aulas;
+  return aulas
     .filter(function (a) {
       return +a.dia === d;
     })

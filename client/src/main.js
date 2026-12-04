@@ -1,8 +1,16 @@
-import { GAIA_API_URL, GAIA_SUPABASE } from "./config.js";
+import { GAIA_API_URL, GAIA_DEMO_MODE, GAIA_SUPABASE } from "./config.js";
 import { requestChat } from "./features/chatStream.js";
+import { fetchSchedules, scheduleDayIndex } from "./features/scheduleApi.js";
 
 window.GAIA_API_URL = window.GAIA_API_URL || GAIA_API_URL;
+if (typeof window.GAIA_DEMO_MODE !== "boolean") {
+  window.GAIA_DEMO_MODE = GAIA_DEMO_MODE;
+}
 window.GAIA_CHAT_TRANSPORT = { request: requestChat };
+window.GAIA_SCHEDULE_TRANSPORT = {
+  list: () => fetchSchedules({ chatUrl: window.GAIA_API_URL }),
+};
+window.GAIA_SCHEDULE_DAY_INDEX = scheduleDayIndex;
 window.GAIA_SUPABASE = window.GAIA_SUPABASE || GAIA_SUPABASE;
 
 const modules = [

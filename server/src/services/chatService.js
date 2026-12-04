@@ -74,13 +74,14 @@ export async function chatService(message, metrics, streamOptions = {}) {
         ? modelParts
         : calls.map((call) => ({ functionCall: call }))
     });
-    const functionParts = calls.map((call) => {
+    const functionParts = [];
+    for (const call of calls) {
       const handler = toolHandlers[call.name];
       if (!handler) throw new Error(`Tool não registrada: ${call.name}`);
       const startedAt = performance.now();
       let result;
       try {
-        result = handler(call.args || {}, metrics);
+        result = await handler(call.args || {}, metrics);
       } finally {
         if (metrics) {
           metrics.tools_called.push(call.name);
@@ -92,8 +93,8 @@ export async function chatService(message, metrics, streamOptions = {}) {
       if (metrics) {
         metrics.tool_response_bytes += Buffer.byteLength(JSON.stringify(toolResponse), "utf8");
       }
-      return { functionResponse: { name: call.name, response: toolResponse } };
-    });
+      functionParts.push({ functionResponse: { name: call.name, response: toolResponse } });
+    }
     contents.push({ role: "user", parts: functionParts });
     if (streamOptions.onStatus) {
       await streamOptions.onStatus("G.A.I.A está processando os dados consultados…");

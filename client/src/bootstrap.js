@@ -64,17 +64,28 @@ renderRota = function () {
     '<div class="acoesRota" style="margin-top:10px"><button class="botao sec peq" id="btEstouAqui">' +
     gaiaIcon("local") +
     " Estou aqui</button></div>";
-  var aulasAqui = D.aulas.filter(function (a) {
+  var aulasAqui = horariosDaFonte().filter(function (a) {
     return a.sala === para.id && a.tipo !== "intervalo";
+  }).sort(function (a, b) {
+    return a.dia - b.dia || min(a.inicio) - min(b.inicio);
   });
   if (aulasAqui.length)
     h +=
       '<div class="nota" style="margin-top:8px"><b>Aulas aqui:</b> ' +
       aulasAqui
+        .slice(0, 5)
         .map(function (a) {
-          return esc(DIAS_C[a.dia] + " " + a.inicio + " " + a.disciplina);
+          return esc(
+            DIAS_C[a.dia] +
+              " " +
+              a.inicio +
+              " " +
+              a.disciplina +
+              (a.turma ? " · " + a.turma : ""),
+          );
         })
         .join(" · ") +
+      (aulasAqui.length > 5 ? " · …" : "") +
       "</div>";
   h += "</div>";
   $("rota").innerHTML = h;
@@ -111,6 +122,20 @@ aplicarAcessibilidade();
 setTimeout(ajustarVB, 50);
 iniciarSessao();
 if (typeof revalidarSessaoDaNuvem === "function") revalidarSessaoDaNuvem();
+if (window.GAIA_DEMO_MODE !== true) {
+  carregarHorariosOficiais()
+    .then(function () {
+      if (telaAtual === "tHorarios") renderHorarios();
+      if (telaAtual === "tGaia") renderAgora();
+      if (telaAtual === "tMapa") desenharMapa();
+      agendarLembretes();
+    })
+    .catch(function (error) {
+      console.error("Falha ao carregar a grade oficial.", error);
+      if (telaAtual === "tHorarios") mostrarFalhaHorarios();
+      if (telaAtual === "tGaia") renderAgora();
+    });
+}
 setInterval(function () {
   if (telaAtual === "tGaia") renderAgora();
   if (telaAtual === "tHorarios") renderHorarios();

@@ -122,6 +122,7 @@ function renderAjustes() {
   $("ajEdicao").style.display =
     pf === "empresa" || pf === "visitante" ? "none" : "";
   $("ajDados").style.display = pf === "visitante" ? "none" : "";
+  $("btExemplo").hidden = window.GAIA_DEMO_MODE !== true;
   $("btSair").innerHTML =
     gaiaIcon("sair") +
     (pf === "visitante" ? " Sair do modo visitante" : " Sair da conta");
@@ -331,15 +332,17 @@ function editarSala(id, rasc) {
     nova
       ? null
       : function () {
-          var usadas = D.aulas.filter(function (a) {
+          var usadas = horariosDaFonte().filter(function (a) {
             return a.sala === s.id;
           }).length;
           D.salas = D.salas.filter(function (x) {
             return x.id !== s.id;
           });
-          D.aulas.forEach(function (a) {
-            if (a.sala === s.id) a.sala = "";
-          });
+          if (window.GAIA_DEMO_MODE === true) {
+            D.aulas.forEach(function (a) {
+              if (a.sala === s.id) a.sala = "";
+            });
+          }
           if (CFG.de === s.id) {
             CFG.de = D.salas[0] ? D.salas[0].id : "";
             salvarCfg();
@@ -571,6 +574,7 @@ $("arqImport").onchange = function () {
   this.value = "";
 };
 $("btExemplo").onclick = function () {
+  if (window.GAIA_DEMO_MODE !== true) return;
   if (!this.dataset.ok) {
     this.dataset.ok = 1;
     this.textContent = "Clique de novo para confirmar";

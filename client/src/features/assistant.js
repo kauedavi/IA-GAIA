@@ -645,6 +645,8 @@ function renderSugestoes() {
 
 // ═════ CONVERSA ═════
 var HIST = [],
+  historicoVisitanteRestaurado = false,
+  erroAoSalvarHistoricoVisitante = false,
   pedidoN = 0,
   pendentes = {},
   chatRequestController = null,
@@ -688,10 +690,39 @@ function interromperResposta() {
   }
   if (chatRequestController) chatRequestController.abort();
   if (HIST.length && HIST[HIST.length - 1].role === "user") HIST.pop();
+  salvarHistoricoVisitante();
 
   limparRequisicaoChat();
   toast("Resposta interrompida");
   $("entrada").focus();
+}
+function restaurarHistoricoVisitante() {
+  if (historicoVisitanteRestaurado) return;
+  historicoVisitanteRestaurado = true;
+  HIST = window.GAIA_CHAT_HISTORY.load();
+  HIST.forEach(function (mensagem) {
+    addMsg(
+      mensagem.role === "user" ? "eu" : "ia",
+      mensagem.parts[0].text,
+      mensagem.role === "model" ? { fonte: "G.A.I.A API" } : undefined,
+    );
+  });
+}
+function salvarHistoricoVisitante() {
+  if (!SESSAO || SESSAO.perfil !== "visitante") return;
+  var salvo = window.GAIA_CHAT_HISTORY.save(HIST);
+  if (salvo) {
+    erroAoSalvarHistoricoVisitante = false;
+  } else if (!erroAoSalvarHistoricoVisitante) {
+    erroAoSalvarHistoricoVisitante = true;
+    toast("Não foi possível guardar a conversa neste aparelho.");
+  }
+}
+function limparHistoricoVisitante() {
+  HIST = [];
+  historicoVisitanteRestaurado = false;
+  erroAoSalvarHistoricoVisitante = false;
+  return window.GAIA_CHAT_HISTORY.clear();
 }
 function addMsg(quem, texto, extra) {
   $("palco").classList.add("mini");
@@ -963,8 +994,9 @@ function contexto() {
 }
 function perguntarIA(txt) {
   HIST.push({ role: "user", parts: [{ text: txt }] });
-  if (HIST.length > 16) HIST = HIST.slice(HIST.length - 16);
+  if (HIST.length > 8) HIST = HIST.slice(HIST.length - 8);
   while (HIST.length && HIST[0].role !== "user") HIST.shift();
+  salvarHistoricoVisitante();
   estado("pensando");
   var dg = digitando(),
     id = "p" + ++pedidoN;
@@ -1006,8 +1038,7 @@ function perguntarIA(txt) {
   transporte.request({
     url: window.GAIA_API_URL || "http://localhost:3000/api/chat",
     message: txt,
-    history:
-      SESSAO && SESSAO.perfil !== "visitante" ? HIST.slice(0, -1) : undefined,
+    history: SESSAO && HIST.length > 1 ? HIST.slice(0, -1) : undefined,
     signal: controller ? controller.signal : undefined,
     onChunk: function (texto) {
       adicionarTextoTransmitido(id, texto);
@@ -1052,6 +1083,7 @@ window.gaiaResposta = function (id, js) {
   if (!r.ok) {
     marcarIa(false);
     HIST.pop();
+    salvarHistoricoVisitante();
     var consultaGrade = window.GAIA_DEMO_MODE !== true && perguntaSobreGrade(p.txt);
     var l = consultaGrade
       ? { texto: "Não consegui consultar a grade oficial agora. Verifique a conexão e tente novamente." }
@@ -1084,6 +1116,7 @@ window.gaiaResposta = function (id, js) {
       .replace(/\*\*/g, "")
       .trim() || "Pronto.";
   HIST.push({ role: "model", parts: [{ text: out.texto }] });
+  salvarHistoricoVisitante();
   responder(out, "G.A.I.A API");
 };
 

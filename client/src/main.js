@@ -1,5 +1,10 @@
 import { GAIA_API_URL, GAIA_DEMO_MODE, GAIA_SUPABASE } from "./config.js";
 import { requestChat } from "./features/chatStream.js";
+import {
+  clearVisitorChatHistory,
+  loadVisitorChatHistory,
+  saveVisitorChatHistory,
+} from "./features/chatHistory.js";
 import { fetchSchedules, scheduleDayIndex } from "./features/scheduleApi.js";
 
 window.GAIA_API_URL = window.GAIA_API_URL || GAIA_API_URL;
@@ -7,6 +12,11 @@ if (typeof window.GAIA_DEMO_MODE !== "boolean") {
   window.GAIA_DEMO_MODE = GAIA_DEMO_MODE;
 }
 window.GAIA_CHAT_TRANSPORT = { request: requestChat };
+window.GAIA_CHAT_HISTORY = {
+  clear: clearVisitorChatHistory,
+  load: loadVisitorChatHistory,
+  save: saveVisitorChatHistory,
+};
 window.GAIA_SCHEDULE_TRANSPORT = {
   list: () => fetchSchedules({ chatUrl: window.GAIA_API_URL }),
 };

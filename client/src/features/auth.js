@@ -474,6 +474,9 @@ $("btSair").onclick = function () {
     delete pendentes[id];
   });
   limparRequisicaoChat();
+  if (!limparHistoricoVisitante()) {
+    toast("Não foi possível apagar o histórico deste aparelho.");
+  }
   // Encerra também a sessão no Supabase, para o refresh token não continuar
   // valendo depois do logout.
   if (SESSAO && SESSAO.nuvem && window.GAIA_AUTH) window.GAIA_AUTH.sair();
@@ -531,6 +534,11 @@ function iniciarSessao() {
     window.scrollTo({ top: 0, behavior: "auto" });
     renderLogin();
     return;
+  }
+  if (SESSAO.perfil === "visitante") {
+    restaurarHistoricoVisitante();
+  } else {
+    limparHistoricoVisitante();
   }
   montarNav();
   irPara("tInicio");

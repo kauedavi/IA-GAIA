@@ -621,7 +621,10 @@ nav button.on svg {
 
 .inicio-destaques {
   margin-bottom: 24px;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 2.8fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  aspect-ratio: 3.1;
+  min-height: 104px;
 }
 
 .inicio-imagem-card {
@@ -635,6 +638,14 @@ nav button.on svg {
   transition:
     transform var(--motion-normal) var(--motion-ease),
     filter var(--motion-normal) var(--motion-ease);
+}
+
+.inicio-imagem-card[data-inicio="tGaia"] {
+  grid-column: 1;
+}
+
+.inicio-imagem-card[data-inicio="tMapa"] {
+  grid-column: 2;
 }
 
 .inicio-imagem-card:hover {
@@ -652,7 +663,7 @@ nav button.on svg {
 .inicio-imagem-card img {
   display: block;
   width: 100%;
-  aspect-ratio: 2.25;
+  height: 100%;
   object-fit: cover;
 }
 
@@ -791,10 +802,6 @@ nav button.on svg {
 }
 
 @media (max-width: 520px) {
-  .inicio-destaques {
-    grid-template-columns: 1fr;
-  }
-
   .inicio-grade {
     grid-template-columns: 1fr;
   }
@@ -3835,10 +3842,6 @@ html {
   .inicio-grade,
   .inicio-secao {
     max-width: 100%;
-  }
-
-  .inicio-destaques {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .inicio-avisos {

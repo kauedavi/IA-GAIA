@@ -436,6 +436,12 @@ Arquivos importantes:
 
 O projeto usa Capacitor para empacotar `client/` em um aplicativo Android. A API não é incluída no APK.
 
+### Permissões do dispositivo
+
+O acesso ao microfone é solicitado pelo Android ou navegador somente quando a pessoa toca no botão de voz pela primeira vez. Se a permissão for negada, a entrada por texto continua disponível.
+
+O app não solicita permissão de armazenamento: configurações e dados ficam no armazenamento privado do navegador (`localStorage`), e importar arquivos usa o seletor do sistema para que a pessoa escolha o arquivo. Não é necessário liberar acesso geral aos arquivos do celular.
+
 ### Sincronizar o frontend
 
 Após alterar o conteúdo de `client/`:
